@@ -1,0 +1,3048 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Hill Climb Racing - O'zbekcha Edition</title>
+    <!-- jQuery CDN -->
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            font-family: 'Nunito', sans-serif;
+            background: #1a1a2e;
+            touch-action: manipulation;
+        }
+
+        h1, h2, h3, .arcade-font {
+            font-family: 'Fredoka One', cursive;
+            letter-spacing: 1px;
+        }
+
+        /* Asosiy O'yin Konteyneri */
+        #game-wrapper {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+        }
+
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* UI Qatlami (O'yin vaqtidagi ko'rsatkichlar) */
+        #hud-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            display: none;
+        }
+
+        /* Yuqori chap burchak: Benzin va Tangalar */
+        .top-left-hud {
+            position: absolute;
+            top: max(12px, env(safe-area-inset-top));
+            left: max(12px, env(safe-area-inset-left));
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            z-index: 10;
+        }
+
+        .fuel-container {
+            display: flex;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.65);
+            padding: 6px 12px;
+            border-radius: 14px;
+            border: 3px solid #fff;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+            width: clamp(145px, 28vw, 230px);
+        }
+
+        .fuel-icon {
+            color: #ff3b30;
+            font-size: clamp(16px, 2.5vw, 22px);
+            margin-right: 8px;
+            filter: drop-shadow(0 2px 2px rgba(0,0,0,0.5));
+        }
+
+        .fuel-bar-bg {
+            flex: 1;
+            height: clamp(14px, 2vw, 18px);
+            background: #2c2c2e;
+            border-radius: 9px;
+            overflow: hidden;
+            border: 2px solid #000;
+            position: relative;
+        }
+
+        #fuel-bar-fill {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, #ff3b30 0%, #ffcc00 50%, #34c759 100%);
+            transition: width 0.1s linear;
+        }
+
+        .coin-hud {
+            display: flex;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.65);
+            padding: 5px 12px;
+            border-radius: 14px;
+            border: 3px solid #ffd700;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+            width: fit-content;
+            color: #ffd700;
+            font-size: clamp(15px, 2.3vw, 20px);
+            font-weight: 900;
+        }
+
+        .coin-hud i {
+            margin-right: 6px;
+            font-size: clamp(17px, 2.5vw, 22px);
+            text-shadow: 0 2px 4px rgba(0,0,0,0.6);
+        }
+
+        /* Yuqori markaz: Masofa va Rekord */
+        .top-center-hud {
+            position: absolute;
+            top: max(12px, env(safe-area-inset-top));
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 5px clamp(12px, 3vw, 22px);
+            border-radius: 16px;
+            border: 2px solid rgba(255,255,255,0.4);
+            color: #fff;
+            white-space: nowrap;
+            z-index: 10;
+        }
+
+        #distance-display {
+            font-size: clamp(19px, 3.2vw, 28px);
+            font-family: 'Fredoka One', cursive;
+            color: #fff;
+            text-shadow: 0 2px 4px #000;
+        }
+
+        #best-display {
+            font-size: clamp(11px, 1.5vw, 13px);
+            color: #ffd700;
+            font-weight: 800;
+        }
+
+        /* Yuqori o'ng burchak: Pauza va Ovoz */
+        .top-right-hud {
+            position: absolute;
+            top: max(12px, env(safe-area-inset-top));
+            right: max(12px, env(safe-area-inset-right));
+            display: flex;
+            gap: 8px;
+            pointer-events: auto;
+            z-index: 10;
+        }
+
+        .hud-btn {
+            width: clamp(40px, 5vw, 48px);
+            height: clamp(40px, 5vw, 48px);
+            border-radius: 14px;
+            border: 3px solid #fff;
+            background: linear-gradient(180deg, #ff9500, #ff5e00);
+            color: #fff;
+            font-size: clamp(16px, 2.2vw, 20px);
+            cursor: pointer;
+            box-shadow: 0 4px 0 #b33c00, 0 6px 12px rgba(0,0,0,0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.1s;
+        }
+
+        .hud-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #b33c00;
+        }
+
+        /* Spidometr va Tahometr (Pastki markaz) */
+        .gauges-container {
+            position: absolute;
+            bottom: max(16px, env(safe-area-inset-bottom));
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: clamp(10px, 2vw, 20px);
+            align-items: flex-end;
+            z-index: 10;
+        }
+
+        .gauge-dial {
+            width: clamp(64px, 9vw, 88px);
+            height: clamp(64px, 9vw, 88px);
+            border-radius: 50%;
+            background: radial-gradient(circle, #222 60%, #111 100%);
+            border: 3px solid #d1d1d6;
+            box-shadow: 0 6px 15px rgba(0,0,0,0.6), inset 0 0 10px #000;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            padding-bottom: 8px;
+            color: #fff;
+        }
+
+        .gauge-label {
+            font-size: clamp(8px, 1.1vw, 10px);
+            font-weight: 900;
+            color: #aaa;
+            letter-spacing: 0.5px;
+        }
+
+        .gauge-needle {
+            position: absolute;
+            bottom: 50%;
+            left: 50%;
+            width: 3.5px;
+            height: clamp(22px, 3.2vw, 32px);
+            background: #ff3b30;
+            transform-origin: bottom center;
+            transform: translateX(-50%) rotate(-120deg);
+            border-radius: 2px;
+            transition: transform 0.08s ease-out;
+        }
+
+        .gauge-center-dot {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 12px;
+            height: 12px;
+            background: #fff;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            border: 2px solid #ff3b30;
+        }
+
+        /* Pedallar (Tormoz va Gaz) */
+        .pedals-layer {
+            position: absolute;
+            bottom: max(16px, env(safe-area-inset-bottom));
+            left: 0;
+            width: 100%;
+            padding: 0 max(16px, env(safe-area-inset-left)) 0 max(16px, env(safe-area-inset-right));
+            display: flex;
+            justify-content: space-between;
+            pointer-events: none;
+            z-index: 12;
+        }
+
+        .pedal-btn {
+            pointer-events: auto;
+            width: clamp(88px, 13vw, 125px);
+            height: clamp(104px, 16vh, 140px);
+            border-radius: 18px;
+            border: 4px solid #fff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-family: 'Fredoka One', cursive;
+            font-size: clamp(14px, 2vw, 19px);
+            cursor: pointer;
+            box-shadow: 0 8px 0 rgba(0,0,0,0.5), 0 12px 20px rgba(0,0,0,0.5);
+            transition: transform 0.06s, filter 0.06s;
+            position: relative;
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        .pedal-btn {
+            pointer-events: auto;
+            width: 115px;
+            height: 135px;
+            border-radius: 18px;
+            border: 4px solid #fff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-family: 'Fredoka One', cursive;
+            font-size: 18px;
+            cursor: pointer;
+            box-shadow: 0 8px 0 rgba(0,0,0,0.5), 0 12px 20px rgba(0,0,0,0.5);
+            transition: transform 0.06s, filter 0.06s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .pedal-btn::before {
+            content: '';
+            position: absolute;
+            top: 8px;
+            left: 12px;
+            right: 12px;
+            bottom: 8px;
+            border: 2px dashed rgba(255,255,255,0.35);
+            border-radius: 10px;
+        }
+
+        #btn-brake {
+            background: linear-gradient(180deg, #ff453a 0%, #c91d12 100%);
+        }
+
+        #btn-gas {
+            background: linear-gradient(180deg, #32d74b 0%, #1e8e3e 100%);
+        }
+
+        .pedal-btn.active, .pedal-btn:active {
+            transform: translateY(6px) scale(0.96);
+            filter: brightness(1.15);
+            box-shadow: 0 2px 0 rgba(0,0,0,0.5);
+        }
+
+        .pedal-btn i {
+            font-size: clamp(24px, 3.5vw, 34px);
+            margin-bottom: 5px;
+        }
+
+        /* Suzuvchi Bonus Xabarlari (FLIP!, BENZIN KAM!) */
+        #floating-alerts {
+            position: absolute;
+            top: 22%;
+            left: 50%;
+            transform: translateX(-50%);
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            z-index: 15;
+        }
+
+        .bonus-popup {
+            font-family: 'Fredoka One', cursive;
+            font-size: 28px;
+            color: #ffd700;
+            text-shadow: 0 3px 0 #b36b00, 0 0 12px rgba(0,0,0,0.8);
+            animation: popUpFloat 1.4s ease-out forwards;
+            white-space: nowrap;
+        }
+
+        @keyframes popUpFloat {
+            0% { transform: scale(0.4) translateY(20px); opacity: 0; }
+            20% { transform: scale(1.15) translateY(0); opacity: 1; }
+            80% { transform: scale(1) translateY(-25px); opacity: 1; }
+            100% { transform: scale(0.9) translateY(-45px); opacity: 0; }
+        }
+
+        #low-fuel-warning {
+            position: absolute;
+            top: 85px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 59, 48, 0.9);
+            color: #fff;
+            padding: 8px 22px;
+            border-radius: 20px;
+            border: 3px solid #fff;
+            font-family: 'Fredoka One', cursive;
+            font-size: 20px;
+            display: none;
+            animation: pulseWarn 0.6s infinite alternate;
+            z-index: 20;
+        }
+
+        @keyframes pulseWarn {
+            from { transform: translateX(-50%) scale(0.95); }
+            to { transform: translateX(-50%) scale(1.08); }
+        }
+
+        /* =========================================================
+           GARAJ VA ASOSIY MENYU EKRANI (HILL CLIMB RACING USLUBIDA)
+           ========================================================= */
+        #garage-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(180deg, #1e3c72 0%, #2a5298 60%, #16222a 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            z-index: 50;
+            color: #fff;
+        }
+
+        /* Garaj Yuqori Paneli */
+        .garage-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 24px;
+            background: rgba(0, 0, 0, 0.45);
+            border-bottom: 3px solid rgba(255,255,255,0.15);
+        }
+
+        .game-logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .game-logo h1 {
+            font-size: 26px;
+            color: #ffcc00;
+            text-shadow: 0 3px 0 #b34700, 0 5px 10px rgba(0,0,0,0.6);
+        }
+
+        .garage-wallet {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .wallet-badge {
+            background: rgba(0,0,0,0.65);
+            border: 3px solid #ffd700;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 20px;
+            font-weight: 900;
+            color: #ffd700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Garaj Tablari (MASHINALAR | YO'LLAR | KUCHAYTIRISH) */
+        .garage-tabs {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            padding: 10px 15px;
+            background: rgba(0,0,0,0.25);
+        }
+
+        .tab-btn {
+            padding: 10px 24px;
+            border-radius: 14px;
+            border: 3px solid rgba(255,255,255,0.3);
+            background: rgba(255,255,255,0.1);
+            color: #fff;
+            font-family: 'Fredoka One', cursive;
+            font-size: 17px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .tab-btn.active {
+            background: linear-gradient(180deg, #ffcc00 0%, #ff8800 100%);
+            color: #1a1a1a;
+            border-color: #fff;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(255, 165, 0, 0.5);
+        }
+
+        /* Garaj Markaziy Kontent Qismi */
+        .garage-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 12px 16px;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .tab-panel {
+            display: none;
+            width: 100%;
+            max-width: 1120px;
+            min-height: 100%;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding-bottom: 12px;
+        }
+
+        .tab-panel {
+            display: none;
+            width: 100%;
+            max-width: 1050px;
+            height: 100%;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .tab-panel.active {
+            display: flex;
+        }
+
+        /* Mashinalar va Yo'llar Karuseli / Gridi */
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+            gap: 14px;
+            width: 100%;
+            padding: 5px;
+        }
+
+        .select-card {
+            background: linear-gradient(180deg, rgba(255,255,255,0.14) 0%, rgba(0,0,0,0.45) 100%);
+            border: 3px solid rgba(255,255,255,0.25);
+            border-radius: 18px;
+            padding: 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .select-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(255,255,255,0.6);
+        }
+
+        .select-card.selected {
+            border-color: #32d74b;
+            background: linear-gradient(180deg, rgba(50, 215, 75, 0.25) 0%, rgba(0,0,0,0.6) 100%);
+            box-shadow: 0 0 20px rgba(50, 215, 75, 0.4);
+        }
+
+        .select-card.locked {
+            opacity: 0.85;
+            border-color: #ff9500;
+        }
+
+        .card-preview-canvas {
+            width: 100%;
+            height: 85px;
+            background: rgba(0,0,0,0.35);
+            border-radius: 12px;
+            margin-bottom: 8px;
+        }
+
+        .card-title {
+            font-family: 'Fredoka One', cursive;
+            font-size: 17px;
+            color: #fff;
+            margin-bottom: 4px;
+        }
+
+        .card-desc {
+            font-size: 12px;
+            color: #d1d1d6;
+            margin-bottom: 8px;
+            min-height: 32px;
+        }
+
+        .card-badge {
+            padding: 6px 10px;
+            border-radius: 10px;
+            font-weight: 900;
+            font-size: 13px;
+            display: inline-block;
+            width: 100%;
+        }
+
+        .badge-selected {
+            background: #32d74b;
+            color: #000;
+        }
+
+        .badge-unlocked {
+            background: rgba(255,255,255,0.2);
+            color: #fff;
+        }
+
+        .badge-buy {
+            background: linear-gradient(180deg, #ffd700, #ff9500);
+            color: #000;
+            box-shadow: 0 3px 0 #995c00;
+        }
+
+        /* Kuchaytirish (Upgrade) Paneli */
+        .upgrade-header-info {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            background: rgba(0,0,0,0.45);
+            padding: 10px 24px;
+            border-radius: 18px;
+            border: 2px solid rgba(255,255,255,0.2);
+            margin-bottom: 14px;
+        }
+
+        .upgrades-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 15px;
+            width: 100%;
+        }
+
+        .upgrade-card {
+            background: linear-gradient(180deg, rgba(30, 41, 59, 0.9) 0%, rgba(15, 23, 42, 0.95) 100%);
+            border: 3px solid #475569;
+            border-radius: 18px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            box-shadow: 0 6px 15px rgba(0,0,0,0.4);
+        }
+
+        .upgrade-icon {
+            width: 54px;
+            height: 54px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
+            color: #fff;
+            margin-bottom: 8px;
+            border: 2px solid #93c5fd;
+        }
+
+        .upgrade-title {
+            font-family: 'Fredoka One', cursive;
+            font-size: 18px;
+            color: #fff;
+        }
+
+        .upgrade-level-text {
+            font-size: 13px;
+            font-weight: 800;
+            color: #38bdf8;
+            margin: 4px 0;
+        }
+
+        .level-bars {
+            display: flex;
+            gap: 3px;
+            width: 100%;
+            height: 10px;
+            margin: 8px 0 12px 0;
+        }
+
+        .level-segment {
+            flex: 1;
+            background: #334155;
+            border-radius: 3px;
+        }
+
+        .level-segment.filled {
+            background: #32d74b;
+            box-shadow: 0 0 6px #32d74b;
+        }
+
+        .upgrade-buy-btn {
+            width: 100%;
+            padding: 10px;
+            border-radius: 12px;
+            border: none;
+            background: linear-gradient(180deg, #32d74b 0%, #248a3d 100%);
+            color: #fff;
+            font-family: 'Fredoka One', cursive;
+            font-size: 15px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #14532d;
+            transition: transform 0.1s;
+        }
+
+        .upgrade-buy-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #14532d;
+        }
+
+        .upgrade-buy-btn:disabled {
+            background: #475569;
+            box-shadow: none;
+            cursor: not-allowed;
+            color: #94a3b8;
+        }
+
+        /* Garaj Pastki Paneli: Tanlanganlar va BOSHLASH tugmasi */
+        .garage-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 24px;
+            background: rgba(0, 0, 0, 0.55);
+            border-top: 3px solid rgba(255,255,255,0.15);
+        }
+
+        .current-selection-summary {
+            display: flex;
+            gap: 20px;
+            font-size: 15px;
+            font-weight: 800;
+        }
+
+        .summary-pill {
+            background: rgba(255,255,255,0.12);
+            padding: 8px 14px;
+            border-radius: 12px;
+            border: 2px solid rgba(255,255,255,0.2);
+        }
+
+        .summary-pill span {
+            color: #ffcc00;
+        }
+
+        #btn-start-race {
+            padding: 14px 42px;
+            border-radius: 18px;
+            border: 4px solid #fff;
+            background: linear-gradient(180deg, #32d74b 0%, #1e8e3e 100%);
+            color: #fff;
+            font-family: 'Fredoka One', cursive;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #115224, 0 10px 20px rgba(0,0,0,0.5);
+            transition: transform 0.1s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        #btn-start-race:hover {
+            filter: brightness(1.08);
+        }
+
+        #btn-start-race:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #115224;
+        }
+
+        /* =========================================================
+           MODALLAR (O'YIN TUGADI / PAUZA / XABARLAR)
+           ========================================================= */
+        .modal-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.78);
+        /* Mobil va Planshet qurilmalar uchun mukammal moslashuv */
+        @media (max-width: 900px) {
+            .cards-grid {
+                grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+                gap: 10px;
+            }
+            .upgrades-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 10px;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .garage-header {
+                padding: 8px 12px;
+            }
+            .game-logo h1 {
+                font-size: 18px;
+            }
+            .game-logo i {
+                font-size: 22px !important;
+            }
+            .wallet-badge {
+                padding: 4px 12px;
+                font-size: 16px;
+            }
+            .garage-tabs {
+                gap: 6px;
+                padding: 8px 10px;
+            }
+            .tab-btn {
+                padding: 8px 10px;
+                font-size: 12px;
+                gap: 5px;
+                flex: 1;
+                justify-content: center;
+            }
+            .cards-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 10px;
+            }
+            .card-preview-canvas {
+                height: 70px;
+            }
+            .card-title {
+                font-size: 15px;
+            }
+            .card-desc {
+                font-size: 11px;
+                min-height: 28px;
+            }
+            .upgrade-header-info {
+                flex-direction: row;
+                padding: 8px 14px;
+                gap: 12px;
+                width: 100%;
+            }
+            .upgrade-header-info h3 {
+                font-size: 18px !important;
+            }
+            .upgrades-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 10px;
+            }
+            .upgrade-card {
+                padding: 10px;
+            }
+            .upgrade-icon {
+                width: 42px;
+                height: 42px;
+                font-size: 20px;
+            }
+            .upgrade-title {
+                font-size: 15px;
+            }
+            .garage-footer {
+                padding: 10px 14px;
+            }
+            .current-selection-summary {
+                display: none;
+            }
+            #btn-start-race {
+                width: 100%;
+                justify-content: center;
+                padding: 12px;
+                font-size: 20px;
+            }
+            /* Telefon tik (Portrait) holatida spidometrlarni biroz yuqoriroqqa olish */
+            .gauges-container {
+                bottom: 132px;
+            }
+        }
+
+        /* Telefon yotiq (Landscape) holati uchun maxsus optimallashtirish */
+        @media (max-height: 480px) {
+            .top-left-hud, .top-center-hud, .top-right-hud {
+                top: 8px;
+            }
+            .fuel-container {
+                padding: 4px 10px;
+                width: 155px;
+            }
+            .coin-hud {
+                padding: 4px 10px;
+                font-size: 15px;
+            }
+            #distance-display {
+                font-size: 18px;
+            }
+            .gauges-container {
+                bottom: 10px;
+            }
+            .gauge-dial {
+                width: 56px;
+                height: 56px;
+            }
+            .gauge-needle {
+                height: 20px;
+            }
+            .pedal-btn {
+                width: 96px;
+                height: 92px;
+                font-size: 14px;
+            }
+            .pedal-btn i {
+                font-size: 22px;
+                margin-bottom: 2px;
+            }
+            .garage-header {
+                padding: 6px 14px;
+            }
+            .garage-tabs {
+                padding: 6px 10px;
+            }
+            .garage-footer {
+                padding: 6px 14px;
+            }
+            #btn-start-race {
+                padding: 8px 28px;
+                font-size: 18px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-wrapper">
+    <!-- O'yin Kengligi (Canvas) -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- O'yin Vaqtidagi HUD Interfeysi -->
+    <div id="hud-layer">
+        <!-- Benzin va Tangalar -->
+        <div class="top-left-hud">
+            <div class="fuel-container">
+                <i class="fas fa-gas-pump fuel-icon"></i>
+                <div class="fuel-bar-bg">
+                    <div id="fuel-bar-fill"></div>
+                </div>
+            </div>
+            <div class="coin-hud">
+                <i class="fas fa-coins"></i>
+                <span id="hud-coins">0</span>
+            </div>
+        </div>
+
+        <!-- Masofa va Rekord -->
+        <div class="top-center-hud">
+            <div id="distance-display">0 m</div>
+            <div id="best-display">REKORD: 0 m</div>
+        </div>
+
+        <!-- Pauza va Ovoz tugmalari -->
+        <div class="top-right-hud">
+            <button class="hud-btn" id="btn-mute-hud" title="Ovoz"><i class="fas fa-volume-up"></i></button>
+            <button class="hud-btn" id="btn-pause" title="Pauza"><i class="fas fa-pause"></i></button>
+        </div>
+
+        <!-- Benzin kamligi ogohlantirishi -->
+        <div id="low-fuel-warning"><i class="fas fa-exclamation-triangle"></i> BENZIN KAM QOLDI!</div>
+
+        <!-- Havoda aylanish / Bonus xabarlari -->
+        <div id="floating-alerts"></div>
+
+        <!-- Spidometr va Tahometr -->
+        <div class="gauges-container">
+            <div class="gauge-dial">
+                <div class="gauge-needle" id="rpm-needle"></div>
+                <div class="gauge-center-dot"></div>
+                <div class="gauge-label">RPM</div>
+            </div>
+            <div class="gauge-dial">
+                <div class="gauge-needle" id="speed-needle"></div>
+                <div class="gauge-center-dot"></div>
+                <div class="gauge-label">TEZLIK</div>
+            </div>
+        </div>
+
+        <!-- Boshqaruv Pedallari -->
+        <div class="pedals-layer">
+            <div class="pedal-btn" id="btn-brake">
+                <i class="fas fa-backward"></i>
+                <span>TORMOZ</span>
+            </div>
+            <div class="pedal-btn" id="btn-gas">
+                <i class="fas fa-forward"></i>
+                <span>GAZ</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         GARAJ VA ASOSIY MENYU
+         ========================================================= -->
+    <div id="garage-screen">
+        <div class="garage-header">
+            <div class="game-logo">
+                <i class="fas fa-car-side" style="font-size: 30px; color: #ff3b30;"></i>
+                <h1>HILL CLIMB RACING</h1>
+            </div>
+            <div class="garage-wallet">
+                <div class="wallet-badge">
+                    <i class="fas fa-coins"></i>
+                    <span id="garage-coins">1500</span>
+                </div>
+                <button class="hud-btn" id="btn-mute-garage" style="width: 42px; height: 42px;"><i class="fas fa-volume-up"></i></button>
+            </div>
+        </div>
+
+        <!-- Bo'limlar (Tabs) -->
+        <div class="garage-tabs">
+            <button class="tab-btn active" data-tab="tab-vehicles"><i class="fas fa-truck-monster"></i> MASHINALAR</button>
+            <button class="tab-btn" data-tab="tab-stages"><i class="fas fa-mountain"></i> YO'LLAR</button>
+            <button class="tab-btn" data-tab="tab-upgrades"><i class="fas fa-wrench"></i> KUCHAYTIRISH</button>
+        </div>
+
+        <!-- Bo'limlar Kontenti -->
+        <div class="garage-content">
+            <!-- 1. Mashinalar Ro'yxati -->
+            <div class="tab-panel active" id="tab-vehicles">
+                <div class="cards-grid" id="vehicles-grid"></div>
+            </div>
+
+            <!-- 2. Yo'llar Ro'yxati -->
+            <div class="tab-panel" id="tab-stages">
+                <div class="cards-grid" id="stages-grid"></div>
+            </div>
+
+            <!-- 3. Kuchaytirish (Upgrades) -->
+            <div class="tab-panel" id="tab-upgrades">
+                <div class="upgrade-header-info">
+                    <canvas id="upgrade-car-preview" width="140" height="75"></canvas>
+                    <div>
+                        <h3 id="upgrade-car-name" style="font-size: 22px; color: #ffcc00;">Qizil Jeep</h3>
+                        <p style="font-size: 13px; color: #cbd5e1;">Mashina qismlarini kuchaytirib, tik tepaliklarni oson zabt eting!</p>
+                    </div>
+                </div>
+                <div class="upgrades-grid" id="upgrades-grid"></div>
+            </div>
+        </div>
+
+        <!-- Pastki Tugma Paneli -->
+        <div class="garage-footer">
+            <div class="current-selection-summary">
+                <div class="summary-pill">Mashina: <span id="footer-car-name">Qizil Jeep</span></div>
+                <div class="summary-pill">Yo'l: <span id="footer-stage-name">Qishloq Yo'li</span></div>
+            </div>
+            <button id="btn-start-race">
+                <i class="fas fa-play"></i> BOSHLASH
+            </button>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         O'YIN TUGADI (GAME OVER) MODALI
+         ========================================================= -->
+    <div class="modal-overlay" id="gameover-modal">
+        <div class="modal-box">
+            <div class="modal-title" id="gameover-title">HAYDOVCHI BO'YNI SINDI!</div>
+            <div class="modal-subtitle" id="gameover-reason">Haydovchining boshi yerga tegdi</div>
+            
+            <div class="stats-summary-box">
+                <div class="stat-row">
+                    <span>Bosib o'tilgan masofa:</span>
+                    <span id="go-distance">0 m</span>
+                </div>
+                <div class="stat-row">
+                    <span>Ushbu yo'ldagi rekord:</span>
+                    <span id="go-best">0 m</span>
+                </div>
+                <div class="stat-row">
+                    <span>Yig'ilgan tangalar:</span>
+                    <span id="go-coins">+0</span>
+                </div>
+                <div class="stat-row">
+                    <span>Havoda aylanishlar (Flip):</span>
+                    <span id="go-flips">0 ta</span>
+                </div>
+            </div>
+
+            <div class="modal-actions">
+                <button class="modal-btn btn-orange" id="btn-go-garage"><i class="fas fa-warehouse"></i> GARAJ</button>
+                <button class="modal-btn btn-green" id="btn-go-restart"><i class="fas fa-redo"></i> QAYTA O'YNASH</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         PAUZA MODALI
+         ========================================================= -->
+    <div class="modal-overlay" id="pause-modal">
+        <div class="modal-box">
+            <div class="modal-title" style="color: #ffcc00;">O'YIN TO'XTATILDI</div>
+            <div class="modal-subtitle">Dam oling yoki garajga qayting</div>
+            <div class="modal-actions" style="flex-direction: column;">
+                <button class="modal-btn btn-green" id="btn-resume"><i class="fas fa-play"></i> DAVOM ETTIRISH</button>
+                <button class="modal-btn btn-blue" id="btn-pause-restart"><i class="fas fa-redo"></i> QAYTADAN BOSHLASH</button>
+                <button class="modal-btn btn-orange" id="btn-pause-garage"><i class="fas fa-warehouse"></i> GARAJGA CHIQISH</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Xabarnoma Toast -->
+    <div id="toast-msg"></div>
+</div>
+
+<script>
+$(document).ready(function () {
+    /* =========================================================================
+       1. O'YIN MA'LUMOTLARI VA KONFIGURATSIYA (MASHINALAR, YO'LLAR, KUCHAYTIRISH)
+       ========================================================================= */
+    const VEHICLES = [
+        {
+            id: 'jeep',
+            type: 'car',
+            name: 'Qizil Jeep',
+            desc: 'Klassik tog\' yo\'ltanlamasi. Muvozanatli va ishonchli.',
+            price: 0,
+            color: '#e53935',
+            accent: '#b71c1c',
+            wheelRadius: 24,
+            rearWheelRadius: 24,
+            wheelBase: 108,
+            chassisWidth: 136,
+            chassisHeight: 34,
+            baseSpeed: 18.5,
+            baseAccel: 0.44,
+            baseGrip: 0.90,
+            baseSusp: 0.16,
+            airTorque: 0.0062,
+            wheelieTorque: 0.0115,
+            noseGravity: 0.0046,
+            fuelCapacity: 100
+        },
+        {
+            id: 'moto',
+            type: 'moto',
+            name: 'Motokross Bayk',
+            desc: 'Yengil va chaqqon kross mototsikli! Havoda salto (Flip) qiroli.',
+            price: 2000,
+            color: '#ff9800',
+            accent: '#00e5ff',
+            wheelRadius: 23,
+            rearWheelRadius: 23,
+            wheelBase: 98,
+            chassisWidth: 114,
+            chassisHeight: 28,
+            baseSpeed: 21.5,
+            baseAccel: 0.52,
+            baseGrip: 0.86,
+            baseSusp: 0.18,
+            airTorque: 0.0092,
+            wheelieTorque: 0.0145,
+            noseGravity: 0.0052,
+            fuelCapacity: 92
+        },
+        {
+            id: 'chopper',
+            type: 'chopper',
+            name: 'Super Chopper Moto',
+            desc: 'Uzun old vilkali og\'ir va tezkor mototsikl! Qo\'sh glushitel.',
+            price: 4500,
+            color: '#d50000',
+            accent: '#ffd600',
+            wheelRadius: 24,
+            rearWheelRadius: 26,
+            wheelBase: 118,
+            chassisWidth: 132,
+            chassisHeight: 28,
+            baseSpeed: 24.0,
+            baseAccel: 0.55,
+            baseGrip: 0.92,
+            baseSusp: 0.17,
+            airTorque: 0.0078,
+            wheelieTorque: 0.0132,
+            noseGravity: 0.0054,
+            fuelCapacity: 105
+        },
+        {
+            id: 'monster',
+            type: 'car',
+            name: 'Monster Trak',
+            desc: 'Ulkan g\'ildiraklar va baland amortizator to\'siqlarni ezib o\'tadi.',
+            price: 7500,
+            color: '#1e88e5',
+            accent: '#fdd835',
+            wheelRadius: 36,
+            rearWheelRadius: 36,
+            wheelBase: 124,
+            chassisWidth: 150,
+            chassisHeight: 40,
+            baseSpeed: 20.5,
+            baseAccel: 0.48,
+            baseGrip: 0.98,
+            baseSusp: 0.14,
+            airTorque: 0.0065,
+            wheelieTorque: 0.0125,
+            noseGravity: 0.0048,
+            fuelCapacity: 115
+        },
+        {
+            id: 'tractor',
+            type: 'tractor',
+            name: 'Super Traktor',
+            desc: 'Ulkan orqa g\'ildirak va dahshatli tortish kuchi! Tik qoyalar uchun.',
+            price: 11000,
+            color: '#43a047',
+            accent: '#fbc02d',
+            wheelRadius: 24,
+            rearWheelRadius: 39,
+            wheelBase: 114,
+            chassisWidth: 138,
+            chassisHeight: 44,
+            baseSpeed: 18.0,
+            baseAccel: 0.58,
+            baseGrip: 1.08,
+            baseSusp: 0.17,
+            airTorque: 0.0054,
+            wheelieTorque: 0.0148,
+            noseGravity: 0.0056,
+            fuelCapacity: 130
+        },
+        {
+            id: 'formula',
+            type: 'formula',
+            name: 'Sport Bolida',
+            desc: 'Maksimal tezlik va aerodinamik bosim. Tekis yo\'llar chempioni!',
+            price: 18000,
+            color: '#8e24aa',
+            accent: '#00e5ff',
+            wheelRadius: 22,
+            rearWheelRadius: 24,
+            wheelBase: 128,
+            chassisWidth: 160,
+            chassisHeight: 24,
+            baseSpeed: 28.0,
+            baseAccel: 0.64,
+            baseGrip: 1.02,
+            baseSusp: 0.21,
+            airTorque: 0.0066,
+            wheelieTorque: 0.0095,
+            noseGravity: 0.0058,
+            fuelCapacity: 108
+        }
+    ];
+
+    const STAGES = [
+        {
+            id: 'countryside',
+            name: 'Qishloq Yo\'li',
+            desc: 'Yashil tepaliklar, yog\'och ko\'priklar va yumshoq o\'tloq.',
+            price: 0,
+            skyTop: '#4facfe',
+            skyBottom: '#a6c1ee',
+            groundTop: '#4caf50',
+            groundBody: '#6d4c41',
+            groundStripe: '#5d4037',
+            gravity: 0.44,
+            friction: 0.985,
+            surfaceGrip: 1.0,
+            roughness: 1.0,
+            decorType: 'trees'
+        },
+        {
+            id: 'desert',
+            name: 'Cho\'l Safari',
+            desc: 'O\'tkir qum barxanlari, chuqur vodiylar va kaktuslar.',
+            price: 2000,
+            skyTop: '#ff7e5f',
+            skyBottom: '#feb47b',
+            groundTop: '#f4a460',
+            groundBody: '#d2691e',
+            groundStripe: '#a04000',
+            gravity: 0.44,
+            friction: 0.972,
+            surfaceGrip: 0.88,
+            roughness: 1.25,
+            decorType: 'desert'
+        },
+        {
+            id: 'moon',
+            name: 'Oy Sathi',
+            desc: 'Past tortishish kuchi (0.38x) va chuqur kraterlar! Salto makoni.',
+            price: 5000,
+            skyTop: '#05070a',
+            skyBottom: '#1a2536',
+            groundTop: '#cfd8dc',
+            groundBody: '#546e7a',
+            groundStripe: '#37474f',
+            gravity: 0.17,
+            friction: 0.99,
+            surfaceGrip: 0.92,
+            roughness: 1.35,
+            decorType: 'space'
+        },
+        {
+            id: 'arctic',
+            name: 'Arktika Muzligi',
+            desc: 'O\'ta sirpanchiq muzli yo\'l! Shinalarni kuchaytirish juda muhim.',
+            price: 8500,
+            skyTop: '#00b4db',
+            skyBottom: '#e0f7fa',
+            groundTop: '#ffffff',
+            groundBody: '#4fc3f7',
+            groundStripe: '#0288d1',
+            gravity: 0.44,
+            friction: 0.996,
+            surfaceGrip: 0.68,
+            roughness: 1.15,
+            decorType: 'snow'
+        },
+        {
+            id: 'volcano',
+            name: 'Vulkan Tog\'lari',
+            desc: 'Tik qoyalar, qora bazalt va yonib turgan lava yoriqlari!',
+            price: 14000,
+            skyTop: '#1f0424',
+            skyBottom: '#b71c1c',
+            groundTop: '#ff5722',
+            groundBody: '#212121',
+            groundStripe: '#ff3d00',
+            gravity: 0.46,
+            friction: 0.98,
+            surfaceGrip: 0.95,
+            roughness: 1.55,
+            decorType: 'volcano'
+        }
+    ];
+
+    const UPGRADE_TYPES = [
+        { id: 'engine', name: 'Dvigatel', icon: 'fa-cogs', desc: 'Tezlik va quvvatni oshiradi', baseCost: 250 },
+        { id: 'suspension', name: 'Amortizator', icon: 'fa-compress-arrows-alt', desc: 'Zarbalarni yumshatadi va barqarorlik beradi', baseCost: 220 },
+        { id: 'tires', name: 'Shinalar', icon: 'fa-compact-disc', desc: 'Yerga yopishish va tepalikka chiqishni kuchaytiradi', baseCost: 240 },
+        { id: 'awd', name: '4WD / Muvozanat', icon: 'fa-balance-scale', desc: 'Oldi ko\'tarilishi va havoda aylanishni boshqaradi', baseCost: 200 }
+    ];
+
+    const MAX_UPGRADE_LEVEL = 12;
+
+    /* =========================================================================
+       2. SAQLANGAN MA'LUMOTLAR (LOCALSTORAGE)
+       ========================================================================= */
+    let saveData = {
+        coins: 1500,
+        unlockedVehicles: ['jeep'],
+        unlockedStages: ['countryside'],
+        selectedVehicle: 'jeep',
+        selectedStage: 'countryside',
+        upgrades: {},
+        bestDistances: {},
+        muted: false
+    };
+
+    function loadSaveData() {
+        try {
+            const raw = localStorage.getItem('hcr_uzbek_save_v1');
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                saveData = Object.assign(saveData, parsed);
+            }
+        } catch (e) {
+            console.warn("Saqlangan ma'lumotni yuklashda xatolik:", e);
+        }
+        // Har bir mashina uchun upgrade darajalarini tekshirish
+        VEHICLES.forEach(v => {
+            if (!saveData.upgrades[v.id]) {
+                saveData.upgrades[v.id] = { engine: 1, suspension: 1, tires: 1, awd: 1 };
+            }
+        });
+        STAGES.forEach(s => {
+            if (typeof saveData.bestDistances[s.id] !== 'number') {
+                saveData.bestDistances[s.id] = 0;
+            }
+        });
+    }
+
+    function persistSaveData() {
+        try {
+            localStorage.setItem('hcr_uzbek_save_v1', JSON.stringify(saveData));
+        } catch (e) {
+            console.warn("Saqlashda xatolik:", e);
+        }
+    }
+
+    loadSaveData();
+
+    /* =========================================================================
+       3. WEB AUDIO API SINTEZATORI (DVIGATEL OVOZI, TANGA, BENZIN, FLIP)
+       ========================================================================= */
+    const SoundFX = {
+        ctx: null,
+        engineOsc: null,
+        engineGain: null,
+        init() {
+            if (!this.ctx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (AudioContext) {
+                    this.ctx = new AudioContext();
+                }
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+                this.ctx.resume();
+            }
+        },
+        startEngine() {
+            if (saveData.muted) return;
+            this.init();
+            if (!this.ctx || this.engineOsc) return;
+            try {
+                const vData = VEHICLES.find(v => v.id === saveData.selectedVehicle) || VEHICLES[0];
+                const isMoto = (vData.type === 'moto' || vData.type === 'chopper');
+                this.engineOsc = this.ctx.createOscillator();
+                this.engineGain = this.ctx.createGain();
+                this.engineOsc.type = isMoto ? 'square' : 'sawtooth';
+                this.engineOsc.frequency.value = isMoto ? 58 : 42;
+                this.engineGain.gain.value = 0.035;
+
+                // Past chastotali filtr (dvigatel g'o'ng'illashi uchun)
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.value = isMoto ? 260 : 180;
+
+                this.engineOsc.connect(filter);
+                filter.connect(this.engineGain);
+                this.engineGain.connect(this.ctx.destination);
+                this.engineOsc.start();
+            } catch (e) {}
+        },
+        updateEngine(rpmRatio) {
+            if (!this.engineOsc || !this.engineGain) return;
+            if (saveData.muted) {
+                this.engineGain.gain.value = 0;
+                return;
+            }
+            const vData = VEHICLES.find(v => v.id === saveData.selectedVehicle) || VEHICLES[0];
+            const isMoto = (vData.type === 'moto' || vData.type === 'chopper');
+            const baseFreq = isMoto ? 55 : 38;
+            const rangeFreq = isMoto ? 125 : 85;
+            const freq = baseFreq + rpmRatio * rangeFreq;
+            this.engineOsc.frequency.setTargetAtTime(freq, this.ctx.currentTime, 0.05);
+            this.engineGain.gain.setTargetAtTime(0.032 + rpmRatio * 0.035, this.ctx.currentTime, 0.05);
+        },
+        stopEngine() {
+            if (this.engineOsc) {
+                try {
+                    this.engineOsc.stop();
+                    this.engineOsc.disconnect();
+                } catch (e) {}
+                this.engineOsc = null;
+                this.engineGain = null;
+            }
+        },
+        playCoin() {
+            if (saveData.muted) return;
+            this.init();
+            if (!this.ctx) return;
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(987.77, now); // B5
+            osc.frequency.setValueAtTime(1318.51, now + 0.07); // E6
+            gain.gain.setValueAtTime(0.14, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.28);
+        },
+        playFuel() {
+            if (saveData.muted) return;
+            this.init();
+            if (!this.ctx) return;
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(320, now);
+            osc.frequency.linearRampToValueAtTime(640, now + 0.25);
+            gain.gain.setValueAtTime(0.18, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.3);
+        },
+        playFlip() {
+            if (saveData.muted) return;
+            this.init();
+            if (!this.ctx) return;
+            const notes = [523.25, 659.25, 783.99, 1046.50];
+            notes.forEach((freq, idx) => {
+                const now = this.ctx.currentTime + idx * 0.06;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(freq, now);
+                gain.gain.setValueAtTime(0.09, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.2);
+            });
+        },
+        playCrash() {
+            if (saveData.muted) return;
+            this.init();
+            if (!this.ctx) return;
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(140, now);
+            osc.frequency.exponentialRampToValueAtTime(30, now + 0.45);
+            gain.gain.setValueAtTime(0.25, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.45);
+        }
+    };
+
+    /* =========================================================================
+       4. CANVAS O'LCHAMLARI VA O'YIN HOLATI (STATE)
+       ========================================================================= */
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    let cameraZoom = 1.0;
+
+    function updateResponsiveZoom() {
+        // Kichik telefon ekranlarida (tik yoki yotiq) yo'l va tepaliklar kengroq ko'rinishi uchun masshtab
+        const minDim = Math.min(window.innerWidth, window.innerHeight);
+        if (window.innerWidth < 600) {
+            cameraZoom = 0.72; // Tik telefon ekrani
+        } else if (minDim < 500) {
+            cameraZoom = 0.78; // Yotiq telefon ekrani
+        } else if (window.innerWidth < 1024) {
+            cameraZoom = 0.88; // Planshet ekrani
+        } else {
+            cameraZoom = 1.0;  // Kompyuter ekrani
+        }
+    }
+
+    function resizeCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        updateResponsiveZoom();
+    }
+    window.addEventListener('resize', resizeCanvas);
+    window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 120));
+    resizeCanvas();
+
+    let gameState = 'GARAGE'; // GARAGE, PLAYING, PAUSED, GAMEOVER
+    let animFrameId = null;
+
+    // Boshqaruv tugmalari holati
+    const controls = {
+        gas: false,
+        brake: false
+    };
+
+    // O'yin seansi o'zgaruvchilari
+    let session = {
+        distance: 0,
+        coinsEarned: 0,
+        flips: 0,
+        fuel: 100,
+        maxFuel: 100,
+        outOfFuelTimer: 0,
+        nextMilestone: 100,
+        cameraX: 0,
+        cameraY: 0,
+        shakeTimer: 0
+    };
+
+    // Avtomobil fizikasi obyekti
+    let car = {
+        x: 200,
+        y: 200,
+        vx: 0,
+        vy: 0,
+        angle: 0,
+        angVel: 0,
+        wheelRot: 0,
+        wheelSpeed: 0,
+        rearWheelCompression: 0,
+        frontWheelCompression: 0,
+        onGround: false,
+        rearOnGround: false,
+        frontOnGround: false,
+        airAngleAccum: 0,
+        driverHeadOffset: { x: 0, y: 0, vx: 0, vy: 0 },
+        rpm: 0.15
+    };
+
+    // Relyef va Ob'ektlar (Tangalar, Benzin, Zarrachalar)
+    let terrainPoints = [];
+    const TERRAIN_STEP = 28;
+    let pickups = [];
+    let particles = [];
+    let lastFuelSpawnX = 0;
+    let lastCoinGroupX = 0;
+
+    /* =========================================================================
+       5. RELYEF VA OB'EKTLAR GENERATSIYASI (HAR BIR YO'L UCHUN ALOHIDA SHAKL)
+       ========================================================================= */
+    function getTerrainHeightAt(x) {
+        const stage = STAGES.find(s => s.id === saveData.selectedStage) || STAGES[0];
+        const baseH = canvas.height * 0.68;
+
+        // Boshlang'ich tekis start maydoni
+        if (x < 450) {
+            return baseH;
+        }
+
+        const distFactor = Math.min(2.6, 1 + (x - 450) / 14000);
+        const r = stage.roughness * distFactor;
+        const nx = (x - 450) * 0.0032;
+
+        if (stage.id === 'countryside') {
+            // Qishloq: Yumshoq tepaliklar va vaqti-vaqti bilan tekis yog'och ko'priklar
+            let h = Math.sin(nx) * 72 * r;
+            h += Math.sin(nx * 2.2 + 1.1) * 34 * r;
+            h += Math.sin(nx * 0.45) * 95 * r;
+            return baseH + h;
+        } else if (stage.id === 'desert') {
+            // Cho'l: O'tkir qirrali qum barxanlari (abs(sin) yordamida uchli tepalar)
+            const dune1 = (1 - Math.abs(Math.sin(nx * 0.9))) * 115 * r;
+            const dune2 = (1 - Math.abs(Math.sin(nx * 2.1 + 0.8))) * 48 * r;
+            const valley = Math.sin(nx * 0.38) * 90 * r;
+            return baseH + valley - dune1 * 0.55 - dune2 * 0.45 + 45;
+        } else if (stage.id === 'moon') {
+            // Oy sathi: Keng kraterlar va sakrash tramplinlari
+            let h = Math.sin(nx * 0.85) * 95 * r;
+            const crater = Math.sin(nx * 3.4);
+            if (crater > 0.4) {
+                h += Math.pow(crater - 0.4, 2) * 140 * r; // Chuqur krater botig'i
+            }
+            h += Math.cos(nx * 1.7) * 42 * r;
+            return baseH + h;
+        } else if (stage.id === 'arctic') {
+            // Arktika: Uzun sirpanchiq muz qiyaliklari va o'tkir muz bo'laklari
+            let h = Math.sin(nx * 0.72) * 125 * r;
+            h += Math.sin(nx * 2.8) * 28 * r;
+            h += Math.sin(nx * 7.5) * 7 * Math.min(1.5, r); // Mayda muz notekisliklari
+            return baseH + h;
+        } else {
+            // Vulkan: O'ta tik qoyalar va chuqur daralar
+            let h = Math.sin(nx * 1.1) * 105 * r;
+            h += Math.sin(nx * 2.9 + 0.5) * 52 * r;
+            h += Math.sin(nx * 6.2) * 16 * r;
+            h += Math.sin(nx * 0.45) * 130 * r;
+            return baseH + h;
+        }
+    }
+
+    function getTerrainInfo(x) {
+        const y1 = getTerrainHeightAt(x - 4);
+        const y2 = getTerrainHeightAt(x + 4);
+        const y = getTerrainHeightAt(x);
+        const angle = Math.atan2(y2 - y1, 8);
+        return { y, angle };
+    }
+
+    function spawnPickupsUpTo(targetX) {
+        // Benzin kanistralarini yaratish (har ~1400-1750 pikselda)
+        while (lastFuelSpawnX < targetX) {
+            const fy = getTerrainHeightAt(lastFuelSpawnX) - 26;
+            pickups.push({
+                type: 'fuel',
+                x: lastFuelSpawnX,
+                y: fy,
+                bobOffset: Math.random() * Math.PI * 2,
+                collected: false
+            });
+            lastFuelSpawnX += 1450 + Math.random() * 350;
+        }
+
+        // Tangalar guruhini yaratish
+        while (lastCoinGroupX < targetX) {
+            const count = 4 + Math.floor(Math.random() * 4);
+            const coinTypes = [
+                { value: 5, color: '#ffd700', radius: 13 },
+                { value: 25, color: '#ff9800', radius: 15 },
+                { value: 100, color: '#00e5ff', radius: 17 },
+                { value: 500, color: '#e040fb', radius: 19 }
+            ];
+            const roll = Math.random();
+            const cType = roll < 0.55 ? coinTypes[0] : (roll < 0.82 ? coinTypes[1] : (roll < 0.95 ? coinTypes[2] : coinTypes[3]));
+
+            for (let i = 0; i < count; i++) {
+                const cx = lastCoinGroupX + i * 44;
+                const cy = getTerrainHeightAt(cx) - 24;
+                pickups.push({
+                    type: 'coin',
+                    x: cx,
+                    y: cy,
+                    value: cType.value,
+                    color: cType.color,
+                    radius: cType.radius,
+                    bobOffset: i * 0.4,
+                    collected: false
+                });
+            }
+            lastCoinGroupX += 460 + Math.random() * 320;
+        }
+    }
+
+    function spawnParticles(x, y, color, count, speedScale = 1) {
+        for (let i = 0; i < count; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = (1 + Math.random() * 3.5) * speedScale;
+            particles.push({
+                x: x,
+                y: y,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed - 1.5,
+                life: 1.0,
+                decay: 0.025 + Math.random() * 0.02,
+                size: 3 + Math.random() * 4,
+                color: color
+            });
+        }
+    }
+
+    /* =========================================================================
+       6. O'YINNI BOSHLASH VA FIZIKA YANGILASH (CORE PHYSICS ENGINE)
+       ========================================================================= */
+    function startNewRace() {
+        const vData = VEHICLES.find(v => v.id === saveData.selectedVehicle) || VEHICLES[0];
+        const upg = saveData.upgrades[vData.id];
+
+        // Kuchaytirish darajalariga qarab mashina parametrlarini hisoblash
+        car.maxSpeed = vData.baseSpeed + (upg.engine - 1) * 1.15;
+        car.accel = vData.baseAccel + (upg.engine - 1) * 0.032;
+        car.grip = vData.baseGrip + (upg.tires - 1) * 0.025;
+        car.suspStiffness = vData.baseSusp + (upg.suspension - 1) * 0.008;
+        car.airTorque = vData.airTorque + (upg.awd - 1) * 0.00045;
+        car.wheelieTorque = vData.wheelieTorque + (upg.awd - 1) * 0.00035;
+        car.vData = vData;
+
+        const startTerrain = getTerrainInfo(220);
+        car.x = 220;
+        car.y = startTerrain.y - Math.max(vData.wheelRadius, vData.rearWheelRadius) - 22;
+        car.vx = 0;
+        car.vy = 0;
+        car.angle = 0;
+        car.angVel = 0;
+        car.wheelRot = 0;
+        car.wheelSpeed = 0;
+        car.rearWheelCompression = 0;
+        car.frontWheelCompression = 0;
+        car.onGround = true;
+        car.airAngleAccum = 0;
+        car.driverHeadOffset = { x: 0, y: 0, vx: 0, vy: 0 };
+        car.rpm = 0.15;
+
+        session.distance = 0;
+        session.coinsEarned = 0;
+        session.flips = 0;
+        session.maxFuel = vData.fuelCapacity + (upg.engine - 1) * 4;
+        session.fuel = session.maxFuel;
+        session.outOfFuelTimer = 0;
+        session.nextMilestone = 100;
+        session.cameraX = car.x - canvas.width * 0.28;
+        session.cameraY = car.y - canvas.height * 0.55;
+        session.shakeTimer = 0;
+
+        pickups = [];
+        particles = [];
+        lastFuelSpawnX = 650;
+        lastCoinGroupX = 480;
+        spawnPickupsUpTo(2500);
+
+        $('#garage-screen').fadeOut(200);
+        $('#gameover-modal').hide();
+        $('#pause-modal').hide();
+        $('#low-fuel-warning').hide();
+        $('#hud-layer').fadeIn(200);
+        $('#best-display').text('REKORD: ' + saveData.bestDistances[saveData.selectedStage] + ' m');
+
+        gameState = 'PLAYING';
+        SoundFX.startEngine();
+    }
+
+    function showBonusAlert(text, color = '#ffd700') {
+        const el = $('<div class="bonus-popup"></div>').text(text).css('color', color);
+        $('#floating-alerts').append(el);
+        setTimeout(() => el.remove(), 1450);
+    }
+
+    function triggerGameOver(title, reason) {
+        if (gameState === 'GAMEOVER') return;
+        gameState = 'GAMEOVER';
+        SoundFX.stopEngine();
+        SoundFX.playCrash();
+        session.shakeTimer = 20;
+
+        const stageId = saveData.selectedStage;
+        if (session.distance > saveData.bestDistances[stageId]) {
+            saveData.bestDistances[stageId] = session.distance;
+        }
+        saveData.coins += session.coinsEarned;
+        persistSaveData();
+
+        $('#gameover-title').text(title);
+        $('#gameover-reason').text(reason);
+        $('#go-distance').text(session.distance + ' m');
+        $('#go-best').text(saveData.bestDistances[stageId] + ' m');
+        $('#go-coins').text('+' + session.coinsEarned);
+        $('#go-flips').text(session.flips + ' ta');
+
+        setTimeout(() => {
+            $('#gameover-modal').css('display', 'flex');
+        }, 650);
+    }
+
+    function updatePhysics() {
+        if (gameState !== 'PLAYING') return;
+
+        const stage = STAGES.find(s => s.id === saveData.selectedStage) || STAGES[0];
+        const vData = car.vData;
+        const halfBase = vData.wheelBase * 0.5;
+
+        // 1. Yonilg'i sarfi
+        const fuelBurn = controls.gas ? 0.068 : 0.024;
+        if (session.fuel > 0) {
+            session.fuel = Math.max(0, session.fuel - fuelBurn);
+            session.outOfFuelTimer = 0;
+        } else {
+            // Benzin tugadi!
+            session.outOfFuelTimer++;
+            if (Math.abs(car.vx) < 0.6 && session.outOfFuelTimer > 110) {
+                triggerGameOver("BENZIN TUGADI!", "Yo'lda yonilg'i kanistrasini yig'ishga ulgurmadingiz.");
+                return;
+            }
+        }
+
+        // Past benzin ogohlantirishi
+        if (session.fuel / session.maxFuel < 0.25 && session.fuel > 0) {
+            $('#low-fuel-warning').show();
+        } else {
+            $('#low-fuel-warning').hide();
+        }
+
+        const hasFuel = session.fuel > 0;
+
+        // 2. Gravitatsiya va Havodagi harakat
+        car.vy += stage.gravity;
+        car.vx *= 0.994; // Havo qarshiligi
+        car.vy *= 0.996;
+
+        // 3. G'ildiraklarning joylashuvi (Amortizatorlar bilan)
+        const cosA = Math.cos(car.angle);
+        const sinA = Math.sin(car.angle);
+
+        const suspTravel = 16;
+        const rearLocalX = -halfBase;
+        const frontLocalX = halfBase;
+        const rearRadius = vData.rearWheelRadius || vData.wheelRadius;
+        const frontRadius = vData.wheelRadius;
+
+        const rearWorldX = car.x + rearLocalX * cosA - suspTravel * sinA;
+        const rearWorldY = car.y + rearLocalX * sinA + suspTravel * cosA;
+
+        const frontWorldX = car.x + frontLocalX * cosA - suspTravel * sinA;
+        const frontWorldY = car.y + frontLocalX * sinA + suspTravel * cosA;
+
+        const rearTerrain = getTerrainInfo(rearWorldX);
+        const frontTerrain = getTerrainInfo(frontWorldX);
+
+        const rearPenetration = (rearWorldY + rearRadius) - rearTerrain.y;
+        const frontPenetration = (frontWorldY + frontRadius) - frontTerrain.y;
+
+        car.rearOnGround = rearPenetration > 0;
+        car.frontOnGround = frontPenetration > 0;
+        car.onGround = car.rearOnGround || car.frontOnGround;
+
+        // 4. Amortizator (Spring-Damper) kuchlari
+        let totalLiftY = 0;
+        let totalTorque = 0;
+
+        if (car.rearOnGround) {
+            car.rearWheelCompression = Math.min(18, rearPenetration);
+            const springForce = rearPenetration * car.suspStiffness * 1.5;
+            totalLiftY -= springForce;
+            // Orqa g'ildirak ko'tarilsa, mashina burni pastga tushadi
+            totalTorque += springForce * 0.0042;
+        } else {
+            car.rearWheelCompression *= 0.78;
+        }
+
+        if (car.frontOnGround) {
+            car.frontWheelCompression = Math.min(18, frontPenetration);
+            const springForce = frontPenetration * car.suspStiffness * 1.5;
+            totalLiftY -= springForce;
+            // Oldi g'ildirak ko'tarilsa, mashina burni yuqoriga ko'tariladi
+            totalTorque -= springForce * 0.0042;
+        } else {
+            car.frontWheelCompression *= 0.78;
+        }
+
+        if (car.onGround) {
+            car.vy += totalLiftY;
+            car.vy *= 0.80; // Amortizator dempferi
+            car.angVel += totalTorque;
+            car.angVel *= 0.82;
+        }
+
+        // 4.1 OG'IRLIK MARKAZI VA O'RTACHA, TABIIY YERGA TUSHISH FIZIKASI
+        // Oldi (wheelie) yoki orqasi (stoppie) ko'tarilganda pedal qo'yib yuborilsa, o'rtacha tezlikda yerga qaytadi
+        const noseGrav = (vData.noseGravity || 0.005) * (stage.gravity / 0.44);
+        if (car.rearOnGround && !car.frontOnGround) {
+            // Oldi ko'tarilgan (Wheelie) holati:
+            if (!controls.gas) {
+                // Gaz qo'yib yuborilganda oldi o'rtacha tezlikda silliq pastga tushadi
+                car.angVel += Math.cos(car.angle) * noseGrav * 1.45;
+            } else {
+                // Gaz bosib turilganda ham haddan tashqari ag'darilib ketmasligi uchun yengil muvozanat
+                car.angVel += Math.cos(car.angle) * noseGrav * 0.42;
+            }
+        } else if (car.frontOnGround && !car.rearOnGround) {
+            // Orqasi ko'tarilgan (Stoppie / Endo) holati:
+            if (!controls.brake) {
+                // Tormoz qo'yib yuborilganda orqasi o'rtacha tezlikda yerga tushadi
+                car.angVel -= Math.cos(car.angle) * noseGrav * 1.45;
+            } else {
+                car.angVel -= Math.cos(car.angle) * noseGrav * 0.42;
+            }
+        } else if (!car.onGround && !controls.gas && !controls.brake) {
+            // Havoda hech qanday pedal bosilmaganda tabiiy muvozanat
+            car.angVel += Math.cos(car.angle) * noseGrav * 0.45;
+            car.angVel *= 0.97;
+        }
+
+        // 5. Gaz va Tormoz boshqaruvi (Wheelie + Stoppie + Havoda Flip)
+        const effectiveGrip = car.grip * (stage.surfaceGrip || 1.0);
+
+        if (controls.gas && hasFuel) {
+            car.rpm = Math.min(1, car.rpm + 0.065);
+            car.wheelSpeed = Math.min(car.maxSpeed, car.wheelSpeed + car.accel * 1.45);
+
+            if (car.onGround) {
+                const avgSlope = car.rearOnGround && car.frontOnGround
+                    ? (rearTerrain.angle + frontTerrain.angle) * 0.5
+                    : (car.rearOnGround ? rearTerrain.angle : frontTerrain.angle);
+
+                const driveForce = car.accel * effectiveGrip * (car.rearOnGround && car.frontOnGround ? 1.0 : 0.78);
+                car.vx += Math.cos(avgSlope) * driveForce;
+                car.vy += Math.sin(avgSlope) * driveForce * 0.65;
+
+                // Tezlik chegarasi
+                if (car.vx > car.maxSpeed) car.vx = car.maxSpeed;
+
+                // WHEELIE EFFEKTI: Gazni bosganda mashinaning oldi ko'tariladi!
+                if (car.rearOnGround && car.angle > -0.95) {
+                    const speedFactor = Math.max(0.45, 1.25 - (car.vx / (car.maxSpeed * 1.2)));
+                    car.angVel -= car.wheelieTorque * speedFactor;
+                }
+
+                // Chang / qor / uchqun zarrachalari
+                if (Math.random() < 0.48) {
+                    spawnParticles(rearWorldX, rearTerrain.y - 4, stage.groundTop, 1, 0.85);
+                }
+            } else {
+                // HAVODA ORQAGA AYLANISH (BACKFLIP TORQUE)
+                car.angVel -= car.airTorque;
+            }
+        } else if (controls.brake && hasFuel) {
+            car.rpm = Math.min(0.85, car.rpm + 0.04);
+            car.wheelSpeed = Math.max(-car.maxSpeed * 0.55, car.wheelSpeed - car.accel * 1.3);
+
+            if (car.onGround) {
+                const avgSlope = car.rearOnGround && car.frontOnGround
+                    ? (rearTerrain.angle + frontTerrain.angle) * 0.5
+                    : (car.rearOnGround ? rearTerrain.angle : frontTerrain.angle);
+
+                const reverseForce = car.accel * 0.90 * effectiveGrip;
+                car.vx -= Math.cos(avgSlope) * reverseForce;
+                car.vy -= Math.sin(avgSlope) * reverseForce * 0.5;
+
+                if (car.vx < -car.maxSpeed * 0.5) car.vx = -car.maxSpeed * 0.5;
+
+                // STOPPIE / ENDO EFFEKTI: Tormoz bosilganda orqasi ko'tariladi (yoki ko'tarilgan oldi tushadi)!
+                if (car.frontOnGround && car.angle < 0.95) {
+                    const brakeBoost = car.vx > 1.5 ? 1.25 : 0.85;
+                    car.angVel += car.wheelieTorque * brakeBoost;
+                } else if (car.rearOnGround) {
+                    car.angVel += car.wheelieTorque * 1.15;
+                }
+            } else {
+                // HAVODA OLDINGA AYLANISH (FRONTFLIP TORQUE)
+                car.angVel += car.airTorque;
+            }
+        } else {
+            car.rpm = Math.max(0.12, car.rpm - 0.045);
+            car.wheelSpeed *= 0.95;
+            if (car.onGround) {
+                car.vx *= stage.friction;
+            }
+        }
+
+        // Burchak tezligini cheklash
+        car.angVel = Math.max(-0.15, Math.min(0.15, car.angVel));
+
+        // 6. Pozitsiya va burchakni yangilash
+        car.x += car.vx;
+        car.y += car.vy;
+        car.angle += car.angVel;
+        car.wheelRot += car.wheelSpeed * 0.04;
+
+        // Orqaga qaytib ketishni cheklash (start chizig'idan chapga)
+        if (car.x < 120) {
+            car.x = 120;
+            car.vx = Math.max(0, car.vx);
+        }
+
+        // Yer ostiga botib ketishdan himoya
+        const centerTerrain = getTerrainInfo(car.x);
+        const minCenterY = centerTerrain.y - Math.min(rearRadius, frontRadius) * 0.7;
+        if (car.y > minCenterY) {
+            car.y = minCenterY;
+            if (car.vy > 0) car.vy = 0;
+        }
+
+        // 7. Havoda aylanish (FLIP / SALTO) hisob-kitobi
+        if (!car.onGround) {
+            car.airAngleAccum += car.angVel;
+            if (car.airAngleAccum <= -Math.PI * 1.85) {
+                car.airAngleAccum = 0;
+                session.flips++;
+                session.coinsEarned += 1000;
+                showBonusAlert("BACKFLIP! +1000", "#00e5ff");
+                SoundFX.playFlip();
+            } else if (car.airAngleAccum >= Math.PI * 1.85) {
+                car.airAngleAccum = 0;
+                session.flips++;
+                session.coinsEarned += 1000;
+                showBonusAlert("FRONTFLIP! +1000", "#ff9500");
+                SoundFX.playFlip();
+            }
+        } else {
+            car.airAngleAccum = 0;
+        }
+
+        // 8. Haydovchi boshi fizikasi va Yerga tegishini tekshirish (DRIVER DOWN)
+        // Haydovchi boshi mashina markazidan yuqorida joylashgan
+        const headLocalX = -10;
+        const headLocalY = -vData.chassisHeight - 16;
+
+        // Inersiya bo'yicha boshning tebranishi
+        const targetHeadX = -car.vx * 0.35;
+        const targetHeadY = -car.vy * 0.25;
+        car.driverHeadOffset.vx += (targetHeadX - car.driverHeadOffset.x) * 0.25;
+        car.driverHeadOffset.vy += (targetHeadY - car.driverHeadOffset.y) * 0.25;
+        car.driverHeadOffset.vx *= 0.72;
+        car.driverHeadOffset.vy *= 0.72;
+        car.driverHeadOffset.x += car.driverHeadOffset.vx;
+        car.driverHeadOffset.y += car.driverHeadOffset.vy;
+
+        const headWorldX = car.x + headLocalX * cosA - headLocalY * sinA;
+        const headWorldY = car.y + headLocalX * sinA + headLocalY * cosA;
+        const headTerrainY = getTerrainHeightAt(headWorldX);
+
+        // Agar haydovchining boshi yerga tegsa -> O'YIN TUGAYDI!
+        if (headWorldY + 11 >= headTerrainY) {
+            spawnParticles(headWorldX, headTerrainY, '#ff3b30', 22, 1.5);
+            triggerGameOver("HAYDOVCHI BO'YNI SINDI!", "Mashina ag'darilib, haydovchining boshi yerga tegdi!");
+            return;
+        }
+
+        // 9. Masofa va Milestone mukofotlari
+        const currentMeters = Math.max(0, Math.floor((car.x - 220) / 16));
+        if (currentMeters > session.distance) {
+            session.distance = currentMeters;
+        }
+
+        if (session.distance >= session.nextMilestone) {
+            const bonus = session.nextMilestone * 2;
+            session.coinsEarned += bonus;
+            showBonusAlert(session.nextMilestone + "m MASOFA! +" + bonus, "#32d74b");
+            SoundFX.playFlip();
+            session.nextMilestone += 100;
+        }
+
+        // 10. Yangi relyef ob'ektlarini yaratish va yig'ish
+        const viewWidthWorld = canvas.width / cameraZoom;
+        spawnPickupsUpTo(car.x + viewWidthWorld * 1.4);
+
+        for (let i = pickups.length - 1; i >= 0; i--) {
+            const p = pickups[i];
+            if (p.collected) continue;
+
+            const dx = car.x - p.x;
+            const dy = (car.y - 10) - p.y;
+            const dist = Math.hypot(dx, dy);
+
+            if (dist < vData.chassisWidth * 0.58) {
+                p.collected = true;
+                if (p.type === 'coin') {
+                    session.coinsEarned += p.value;
+                    SoundFX.playCoin();
+                    spawnParticles(p.x, p.y, p.color, 8, 1.1);
+                } else if (p.type === 'fuel') {
+                    session.fuel = session.maxFuel;
+                    session.outOfFuelTimer = 0;
+                    SoundFX.playFuel();
+                    showBonusAlert("BENZIN TO'LDIRILDI!", "#ff3b30");
+                    spawnParticles(p.x, p.y, '#ff3b30', 14, 1.3);
+                }
+            }
+
+            // Orqada qolib ketgan ob'ektlarni tozalash
+            if (p.x < car.x - viewWidthWorld) {
+                pickups.splice(i, 1);
+            }
+        }
+
+        // Zarrachalarni yangilash
+        for (let i = particles.length - 1; i >= 0; i--) {
+            const pt = particles[i];
+            pt.x += pt.vx;
+            pt.y += pt.vy;
+            pt.vy += 0.12;
+            pt.life -= pt.decay;
+            if (pt.life <= 0) particles.splice(i, 1);
+        }
+
+        // 11. Kamera harakati (Ekran masshtabiga moslashgan silliq kuzatuv)
+        const viewHeightWorld = canvas.height / cameraZoom;
+        const targetCamX = car.x - viewWidthWorld * 0.28 + car.vx * 8;
+        const targetCamY = car.y - viewHeightWorld * 0.56;
+        session.cameraX += (targetCamX - session.cameraX) * 0.12;
+        session.cameraY += (targetCamY - session.cameraY) * 0.10;
+
+        // 12. HUD va Dvigatel ovozini yangilash
+        updateHUD();
+        SoundFX.updateEngine(car.rpm);
+    }
+
+    function updateHUD() {
+        const fuelPct = (session.fuel / session.maxFuel) * 100;
+        $('#fuel-bar-fill').css('width', fuelPct + '%');
+        $('#hud-coins').text(saveData.coins + session.coinsEarned);
+        $('#distance-display').text(session.distance + ' m');
+
+        // Spidometr va RPM strelkalari
+        const rpmDeg = -120 + car.rpm * 240;
+        const speedRatio = Math.min(1, Math.abs(car.vx) / 28);
+        const speedDeg = -120 + speedRatio * 240;
+        $('#rpm-needle').css('transform', `translateX(-50%) rotate(${rpmDeg}deg)`);
+        $('#speed-needle').css('transform', `translateX(-50%) rotate(${speedDeg}deg)`);
+    }
+
+    /* =========================================================================
+       7. CHIZISH FUNKSIYALARI (FON, YER, MASHINA, HAYDOVCHI, TANGALAR)
+       ========================================================================= */
+    function drawBackground(stage) {
+        // Osmon gradienti
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+        skyGrad.addColorStop(0, stage.skyTop);
+        skyGrad.addColorStop(1, stage.skyBottom);
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Oy sathi uchun yulduzlar va Yer sayyorasi
+        if (stage.decorType === 'space') {
+            ctx.fillStyle = '#ffffff';
+            for (let i = 0; i < 65; i++) {
+                const sx = ((i * 197 - session.cameraX * 0.05) % canvas.width + canvas.width) % canvas.width;
+                const sy = (i * 89) % (canvas.height * 0.65);
+                ctx.beginPath();
+                ctx.arc(sx, sy, (i % 3 === 0) ? 2 : 1.2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            // Uzoqdagi Yer sayyorasi
+            ctx.save();
+            ctx.translate(canvas.width * 0.78, canvas.height * 0.22);
+            ctx.fillStyle = '#1e88e5';
+            ctx.beginPath();
+            ctx.arc(0, 0, 42, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#4caf50';
+            ctx.beginPath();
+            ctx.arc(-10, -8, 16, 0, Math.PI * 2);
+            ctx.arc(14, 10, 12, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        } else {
+            // Quyosh
+            ctx.fillStyle = 'rgba(255, 245, 157, 0.85)';
+            ctx.beginPath();
+            ctx.arc(canvas.width * 0.82, canvas.height * 0.18, 45, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Uzoq tog'lar (Parallax qatlami)
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
+        ctx.beginPath();
+        ctx.moveTo(0, canvas.height);
+        for (let x = 0; x <= canvas.width + 60; x += 60) {
+            const worldMountainX = x + session.cameraX * 0.18;
+            const mh = canvas.height * 0.52 + Math.sin(worldMountainX * 0.0025) * 85 + Math.cos(worldMountainX * 0.006) * 40;
+            ctx.lineTo(x, mh);
+        }
+        ctx.lineTo(canvas.width, canvas.height);
+        ctx.closePath();
+        ctx.fill();
+    }
+
+    function drawTerrain(stage) {
+        const viewW = canvas.width / cameraZoom;
+        const viewH = canvas.height / cameraZoom;
+        const startX = Math.floor(session.cameraX / TERRAIN_STEP) * TERRAIN_STEP - TERRAIN_STEP * 2;
+        const endX = session.cameraX + viewW + TERRAIN_STEP * 3;
+        const decorStep = 320;
+        const firstDecor = Math.floor(startX / decorStep) * decorStep;
+        for (let dx = firstDecor; dx <= endX; dx += decorStep) {
+            if (dx < 450) continue;
+            const seed = Math.abs(Math.sin(dx * 12.9898) * 43758.5453) % 1;
+            if (seed < 0.32) continue;
+
+            const ox = dx + (seed - 0.5) * 110;
+            const oy = getTerrainHeightAt(ox);
+            const sx = ox - session.cameraX;
+            const sy = oy - session.cameraY;
+
+            ctx.save();
+            ctx.translate(sx, sy);
+            if (stage.decorType === 'trees') {
+                // Qishloq archasi / daraxti
+                ctx.fillStyle = '#5d4037';
+                ctx.fillRect(-4, -26, 8, 26);
+                ctx.fillStyle = '#2e7d32';
+                ctx.beginPath();
+                ctx.moveTo(0, -64);
+                ctx.lineTo(-20, -24);
+                ctx.lineTo(20, -24);
+                ctx.closePath();
+                ctx.fill();
+            } else if (stage.decorType === 'desert') {
+                // Cho'l kaktusi
+                ctx.fillStyle = '#2e7d32';
+                ctx.strokeStyle = '#1b5e20';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.roundRect(-5, -44, 10, 44, 5);
+                ctx.roundRect(-16, -32, 12, 7, 3);
+                ctx.roundRect(-16, -42, 6, 15, 3);
+                ctx.roundRect(4, -26, 12, 7, 3);
+                ctx.roundRect(10, -36, 6, 15, 3);
+                ctx.fill();
+                ctx.stroke();
+            } else if (stage.decorType === 'snow') {
+                // Arktika muz kristali
+                ctx.fillStyle = 'rgba(224, 247, 250, 0.85)';
+                ctx.strokeStyle = '#4dd0e1';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(-14, 0);
+                ctx.lineTo(-6, -32);
+                ctx.lineTo(3, -18);
+                ctx.lineTo(10, -38);
+                ctx.lineTo(18, 0);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            } else if (stage.decorType === 'volcano') {
+                // Vulkan qora qoya toshi
+                ctx.fillStyle = '#263238';
+                ctx.beginPath();
+                ctx.moveTo(-18, 0);
+                ctx.lineTo(-8, -28);
+                ctx.lineTo(6, -34);
+                ctx.lineTo(18, 0);
+                ctx.closePath();
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+
+        // 2. Tuproq / Yer osti qatlami
+        ctx.beginPath();
+        ctx.moveTo(startX - session.cameraX, viewH + 350);
+        for (let x = startX; x <= endX; x += TERRAIN_STEP) {
+            const y = getTerrainHeightAt(x);
+            ctx.lineTo(x - session.cameraX, y - session.cameraY);
+        }
+        ctx.lineTo(endX - session.cameraX, viewH + 350);
+        ctx.closePath();
+        ctx.fillStyle = stage.groundBody;
+        ctx.fill();
+
+        // 3. Yer osti qatlami naqshlari (Yo'l turiga qarab: lava yoriqlari, muz qatlami, qum chiziqlari, toshlar)
+        ctx.save();
+        ctx.clip(); // Faqat yer osti qismida chizish
+        const stripeStep = 95;
+        const firstStripe = Math.floor(startX / stripeStep) * stripeStep;
+        for (let x = firstStripe; x <= endX; x += stripeStep) {
+            const y = getTerrainHeightAt(x);
+            const sx = x - session.cameraX;
+            const sy = y - session.cameraY;
+
+            if (stage.id === 'volcano') {
+                // Yonib turgan lava tomirlari
+                ctx.strokeStyle = '#ff3d00';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.moveTo(sx, sy + 22);
+                ctx.lineTo(sx + 18, sy + 65);
+                ctx.lineTo(sx - 12, sy + 120);
+                ctx.stroke();
+            } else if (stage.id === 'arctic') {
+                // Qalin muz qatlami chizig'i
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+                ctx.fillRect(sx, sy + 14, stripeStep + 2, 24);
+            } else if (stage.id === 'moon') {
+                // Oy kraterlari halqasi
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+                ctx.beginPath();
+                ctx.ellipse(sx + 30, sy + 42, 22, 9, 0, 0, Math.PI * 2);
+                ctx.fill();
+            } else {
+                // Qishloq va Cho'l yer osti qatlamlari
+                ctx.fillStyle = stage.groundStripe;
+                ctx.beginPath();
+                ctx.arc(sx + 25, sy + 48, 14, 0, Math.PI * 2);
+                ctx.arc(sx + 65, sy + 85, 19, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+        ctx.restore();
+
+        // 4. Yer usti qoplamasi (O't, Qum, Muz, Oy changi yoki Lava qobig'i)
+        ctx.beginPath();
+        for (let x = startX; x <= endX; x += TERRAIN_STEP) {
+            const y = getTerrainHeightAt(x);
+            if (x === startX) ctx.moveTo(x - session.cameraX, y - session.cameraY);
+            else ctx.lineTo(x - session.cameraX, y - session.cameraY);
+        }
+        ctx.lineWidth = 15;
+        ctx.strokeStyle = stage.groundTop;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+
+        // Qishloq yo'lida yashil maysa uchlari
+        if (stage.id === 'countryside') {
+            ctx.strokeStyle = '#2e7d32';
+            ctx.lineWidth = 3;
+            for (let x = firstStripe; x <= endX; x += 45) {
+                const y = getTerrainHeightAt(x);
+                const sx = x - session.cameraX;
+                const sy = y - session.cameraY - 6;
+                ctx.beginPath();
+                ctx.moveTo(sx, sy);
+                ctx.lineTo(sx - 4, sy - 8);
+                ctx.moveTo(sx + 4, sy);
+                ctx.lineTo(sx + 8, sy - 7);
+                ctx.stroke();
+            }
+        }
+
+        // 5. Masofa belgilari (Har 100m da ustuncha)
+        const firstMeter = Math.floor((startX - 220) / 1600) * 100;
+        const lastMeter = Math.ceil((endX - 220) / 1600) * 100;
+        for (let m = Math.max(100, firstMeter); m <= lastMeter; m += 100) {
+            const mx = 220 + m * 16;
+            const my = getTerrainHeightAt(mx);
+            const screenX = mx - session.cameraX;
+            const screenY = my - session.cameraY;
+
+            // Ustun
+            ctx.fillStyle = '#795548';
+            ctx.fillRect(screenX - 3, screenY - 46, 6, 46);
+            // Taxtacha
+            ctx.fillStyle = '#ffcc00';
+            ctx.strokeStyle = '#000';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(screenX - 26, screenY - 64, 52, 24, 6);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#000';
+            ctx.font = 'bold 12px Nunito';
+            ctx.textAlign = 'center';
+            ctx.fillText(m + 'm', screenX, screenY - 48);
+        }
+    }
+
+    function drawPickups() {
+        const time = Date.now() * 0.005;
+        const viewW = canvas.width / cameraZoom;
+        pickups.forEach(p => {
+            if (p.collected) return;
+            const sx = p.x - session.cameraX;
+            const sy = p.y - session.cameraY + Math.sin(time + p.bobOffset) * 4;
+
+            if (sx < -60 || sx > viewW + 60) return;
+            if (p.type === 'coin') {
+                // Oltin tanga
+                ctx.save();
+                ctx.translate(sx, sy);
+                ctx.fillStyle = p.color;
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.arc(0, 0, p.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = '#1a1a1a';
+                ctx.font = '900 ' + (p.radius * 0.85) + 'px Nunito';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(p.value, 0, 1);
+                ctx.restore();
+            } else if (p.type === 'fuel') {
+                // Qizil Benzin Kanistrasi
+                ctx.save();
+                ctx.translate(sx, sy);
+                ctx.fillStyle = '#ff1744';
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.roundRect(-14, -18, 28, 34, 6);
+                ctx.fill();
+                ctx.stroke();
+
+                // Kanistra tutqichi va qopqog'i
+                ctx.fillStyle = '#ffd600';
+                ctx.fillRect(4, -23, 7, 6);
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(-6, -6);
+                ctx.lineTo(6, 8);
+                ctx.moveTo(6, -6);
+                ctx.lineTo(-6, 8);
+                ctx.stroke();
+                ctx.restore();
+            }
+        });
+    }
+
+    function drawVehicleEntity(targetCtx, vData, x, y, angle, wheelRot, rearComp, frontComp, headOff) {
+        targetCtx.save();
+        targetCtx.translate(x, y);
+        targetCtx.rotate(angle);
+
+        const halfBase = vData.wheelBase * 0.5;
+        const suspBaseY = 14;
+        const rearRadius = vData.rearWheelRadius || vData.wheelRadius;
+        const frontRadius = vData.wheelRadius;
+        const isBike = (vData.type === 'moto' || vData.type === 'chopper');
+
+        // 1. Amortizator prujinalari va Mototsikl vilkasi
+        if (isBike) {
+            // Orqa mayatnik (Swingarm)
+            targetCtx.strokeStyle = '#90a4ae';
+            targetCtx.lineWidth = 5;
+            targetCtx.beginPath();
+            targetCtx.moveTo(-10, -2);
+            targetCtx.lineTo(-halfBase, suspBaseY - rearComp);
+            targetCtx.stroke();
+
+            // Old teleskopik vilka (Front Fork)
+            targetCtx.strokeStyle = '#eceff1';
+            targetCtx.lineWidth = vData.type === 'chopper' ? 6 : 5;
+            targetCtx.beginPath();
+            targetCtx.moveTo(vData.type === 'chopper' ? 14 : 18, -vData.chassisHeight - 4);
+            targetCtx.lineTo(halfBase, suspBaseY - frontComp);
+            targetCtx.stroke();
+        } else {
+            targetCtx.strokeStyle = '#cfd8dc';
+            targetCtx.lineWidth = 4;
+            targetCtx.beginPath();
+            targetCtx.moveTo(-halfBase + 6, -4);
+            targetCtx.lineTo(-halfBase, suspBaseY - rearComp);
+            targetCtx.moveTo(halfBase - 6, -4);
+            targetCtx.lineTo(halfBase, suspBaseY - frontComp);
+            targetCtx.stroke();
+        }
+
+        // 2. Haydovchi (Newton Bill uslubida - Mototsiklda egilib rulni ushlaydi)
+        targetCtx.save();
+        const riderX = isBike ? -12 : -10;
+        const riderY = isBike ? -vData.chassisHeight + 2 : -vData.chassisHeight + 6;
+        targetCtx.translate(riderX + headOff.x * 0.4, riderY + headOff.y * 0.4);
+        if (isBike) targetCtx.rotate(0.22); // Mototsiklda oldinga biroz egilgan holat
+
+        // Tana
+        targetCtx.fillStyle = isBike ? '#212121' : '#1976d2';
+        targetCtx.beginPath();
+        targetCtx.roundRect(-9, -12, 18, 18, 5);
+        targetCtx.fill();
+
+        // Mototsiklda qo'llar (Rulga cho'zilgan)
+        if (isBike) {
+            targetCtx.strokeStyle = '#ffcc80';
+            targetCtx.lineWidth = 4.5;
+            targetCtx.lineCap = 'round';
+            targetCtx.beginPath();
+            targetCtx.moveTo(4, -7);
+            targetCtx.lineTo(26, -11);
+            targetCtx.stroke();
+        }
+
+        // Bosh
+        targetCtx.translate(headOff.x * 0.6, -18 + headOff.y * 0.6);
+        targetCtx.fillStyle = '#ffcc80';
+        targetCtx.beginPath();
+        targetCtx.arc(0, 0, 10, 0, Math.PI * 2);
+        targetCtx.fill();
+        targetCtx.strokeStyle = '#5d4037';
+        targetCtx.lineWidth = 1.5;
+        targetCtx.stroke();
+
+        if (isBike) {
+            // Mototsikl kaskasi (Helmet)
+            targetCtx.fillStyle = vData.color;
+            targetCtx.beginPath();
+            targetCtx.arc(0, -1, 11, Math.PI * 0.85, Math.PI * 0.15);
+            targetCtx.fill();
+            // Kaska oynasi (Visor)
+            targetCtx.fillStyle = '#00e5ff';
+            targetCtx.beginPath();
+            targetCtx.roundRect(2, -5, 9, 6, 2);
+            targetCtx.fill();
+        } else {
+            // Qizil kepka
+            targetCtx.fillStyle = '#e53935';
+            targetCtx.beginPath();
+            targetCtx.arc(0, -3, 10, Math.PI, 0);
+            targetCtx.fill();
+            targetCtx.fillRect(0, -5, 15, 3.5);
+            // Ko'z
+            targetCtx.fillStyle = '#000';
+            targetCtx.beginPath();
+            targetCtx.arc(5, -1, 1.8, 0, Math.PI * 2);
+            targetCtx.fill();
+        }
+        targetCtx.restore();
+
+        // 3. Mashina yoki Mototsikl Korpusi
+        const w = vData.chassisWidth;
+        const h = vData.chassisHeight;
+        targetCtx.fillStyle = vData.color;
+        targetCtx.strokeStyle = '#111';
+        targetCtx.lineWidth = 2.5;
+
+        if (vData.type === 'moto') {
+            // Motokross Bayk korpusi, benzin baki, o'rindiq va glushitel
+            // Glushitel (Exhaust)
+            targetCtx.strokeStyle = '#78909c';
+            targetCtx.lineWidth = 5;
+            targetCtx.beginPath();
+            targetCtx.moveTo(-4, 0);
+            targetCtx.lineTo(-w * 0.48, -14);
+            targetCtx.stroke();
+
+            // Rama va plastik qanotlar
+            targetCtx.fillStyle = vData.color;
+            targetCtx.strokeStyle = '#111';
+            targetCtx.lineWidth = 2.2;
+            targetCtx.beginPath();
+            targetCtx.moveTo(-w * 0.48, -14);
+            targetCtx.lineTo(-w * 0.12, -h * 0.78);
+            targetCtx.lineTo(w * 0.14, -h * 0.95); // Benzin baki
+            targetCtx.lineTo(w * 0.42, -h * 0.72); // Old qanot
+            targetCtx.lineTo(w * 0.18, 2);
+            targetCtx.lineTo(-w * 0.18, 4);
+            targetCtx.closePath();
+            targetCtx.fill();
+            targetCtx.stroke();
+
+            // Qora o'rindiq
+            targetCtx.fillStyle = '#212121';
+            targetCtx.beginPath();
+            targetCtx.moveTo(-w * 0.34, -h * 0.65);
+            targetCtx.lineTo(w * 0.04, -h * 0.82);
+            targetCtx.lineTo(w * 0.04, -h * 0.65);
+            targetCtx.lineTo(-w * 0.34, -h * 0.52);
+            targetCtx.closePath();
+            targetCtx.fill();
+        } else if (vData.type === 'chopper') {
+            // Super Chopper Moto korpusi (past o'rindiq, katta bak, qo'sh xrom glushitel)
+            targetCtx.strokeStyle = '#cfd8dc';
+            targetCtx.lineWidth = 5;
+            targetCtx.beginPath();
+            targetCtx.moveTo(-6, 4);
+            targetCtx.lineTo(-w * 0.52, 2);
+            targetCtx.moveTo(-6, -2);
+            targetCtx.lineTo(-w * 0.50, -5);
+            targetCtx.stroke();
+
+            // Dvigatel bloki
+            targetCtx.fillStyle = '#455a64';
+            targetCtx.fillRect(-16, -16, 28, 18);
+
+            // Katta tomchi shaklidagi benzin baki va orqa qanot
+            targetCtx.fillStyle = vData.color;
+            targetCtx.strokeStyle = '#111';
+            targetCtx.lineWidth = 2.4;
+            targetCtx.beginPath();
+            targetCtx.moveTo(-w * 0.46, -6);
+            targetCtx.quadraticCurveTo(-w * 0.25, -h * 0.75, -4, -h * 0.55);
+            targetCtx.quadraticCurveTo(w * 0.15, -h * 1.1, w * 0.26, -h * 0.75);
+            targetCtx.lineTo(w * 0.14, 4);
+            targetCtx.lineTo(-w * 0.22, 4);
+            targetCtx.closePath();
+            targetCtx.fill();
+            targetCtx.stroke();
+        } else if (vData.id === 'formula') {
+            // Sport Bolida aerodinamik korpusi
+            targetCtx.beginPath();
+            targetCtx.moveTo(-w * 0.5, -h * 1.15);
+            targetCtx.lineTo(-w * 0.35, -h * 1.15);
+            targetCtx.lineTo(-w * 0.25, -h * 0.7);
+            targetCtx.lineTo(w * 0.52, -4);
+            targetCtx.lineTo(w * 0.52, 6);
+            targetCtx.lineTo(-w * 0.5, 6);
+            targetCtx.closePath();
+            targetCtx.fill();
+            targetCtx.stroke();
+        } else if (vData.id === 'tractor') {
+            // Traktor korpusi va mo'risi
+            targetCtx.beginPath();
+            targetCtx.roundRect(-w * 0.48, -h, w * 0.96, h, 8);
+            targetCtx.fill();
+            targetCtx.stroke();
+            // Mo'ri (Exhaust pipe)
+            targetCtx.fillStyle = '#37474f';
+            targetCtx.fillRect(w * 0.25, -h - 16, 8, 16);
+        } else {
+            // Jeep va Monster Trak korpusi
+            targetCtx.beginPath();
+            targetCtx.moveTo(-w * 0.48, 4);
+            targetCtx.lineTo(-w * 0.48, -h * 0.85);
+            targetCtx.lineTo(-w * 0.28, -h * 0.85);
+            targetCtx.lineTo(-w * 0.20, -h * 0.55);
+            targetCtx.lineTo(w * 0.22, -h * 0.55);
+            targetCtx.lineTo(w * 0.48, -h * 0.35);
+            targetCtx.lineTo(w * 0.48, 4);
+            targetCtx.closePath();
+            targetCtx.fill();
+            targetCtx.stroke();
+
+            // Yon chiziq bezagi
+            targetCtx.fillStyle = vData.accent;
+            targetCtx.fillRect(-w * 0.42, -8, w * 0.84, 5);
+        }
+
+        // 4. G'ildiraklarni chizish (Orqa va oldi g'ildirak o'lchami alohida bo'lishi mumkin)
+        const drawWheel = (wx, wy, rad) => {
+            targetCtx.save();
+            targetCtx.translate(wx, wy);
+            targetCtx.rotate(wheelRot);
+
+            // Shina
+            targetCtx.fillStyle = '#212121';
+            targetCtx.strokeStyle = '#000';
+            targetCtx.lineWidth = 2.5;
+            targetCtx.beginPath();
+            targetCtx.arc(0, 0, rad, 0, Math.PI * 2);
+            targetCtx.fill();
+            targetCtx.stroke();
+
+            // Shina tishlari (Protektor)
+            targetCtx.fillStyle = '#424242';
+            for (let i = 0; i < 8; i++) {
+                const a = (i / 8) * Math.PI * 2;
+                targetCtx.save();
+                targetCtx.rotate(a);
+                targetCtx.fillRect(rad - 4, -2.5, 5, 5);
+                targetCtx.restore();
+            }
+
+            // Disk
+            targetCtx.fillStyle = vData.accent;
+            targetCtx.beginPath();
+            targetCtx.arc(0, 0, rad * 0.52, 0, Math.PI * 2);
+            targetCtx.fill();
+
+            // Disk spikalar
+            targetCtx.strokeStyle = '#111';
+            targetCtx.lineWidth = 2;
+            targetCtx.beginPath();
+            targetCtx.moveTo(-rad * 0.45, 0);
+            targetCtx.lineTo(rad * 0.45, 0);
+            targetCtx.moveTo(0, -rad * 0.45);
+            targetCtx.lineTo(0, rad * 0.45);
+            targetCtx.stroke();
+
+            targetCtx.restore();
+        };
+
+        drawWheel(-halfBase, suspBaseY - rearComp, rearRadius);
+        drawWheel(halfBase, suspBaseY - frontComp, frontRadius);
+
+        targetCtx.restore();
+    }
+
+    function drawParticles() {
+        particles.forEach(pt => {
+            ctx.globalAlpha = Math.max(0, pt.life);
+            ctx.fillStyle = pt.color;
+            ctx.beginPath();
+            ctx.arc(pt.x - session.cameraX, pt.y - session.cameraY, pt.size, 0, Math.PI * 2);
+            ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+    }
+
+    function renderGame() {
+        const stage = STAGES.find(s => s.id === saveData.selectedStage) || STAGES[0];
+        ctx.save();
+
+        // Ekran silkinishi (Crash effekti)
+        if (session.shakeTimer > 0) {
+            session.shakeTimer--;
+            const sx = (Math.random() - 0.5) * 12;
+            const sy = (Math.random() - 0.5) * 12;
+            ctx.translate(sx, sy);
+        }
+
+        drawBackground(stage);
+
+        // Dinamik ekran masshtabi (Telefon, Planshet va Kompyuter uchun)
+        ctx.save();
+        ctx.scale(cameraZoom, cameraZoom);
+
+        drawTerrain(stage);
+        drawPickups();
+        drawParticles();
+
+        if (gameState !== 'GARAGE') {
+            drawVehicleEntity(
+                ctx,
+                car.vData,
+                car.x - session.cameraX,
+                car.y - session.cameraY,
+                car.angle,
+                car.wheelRot,
+                car.rearWheelCompression,
+                car.frontWheelCompression,
+                car.driverHeadOffset
+            );
+        }
+
+        ctx.restore();
+        ctx.restore();
+    }
+
+    function gameLoop() {
+        if (gameState === 'PLAYING') {
+            updatePhysics();
+        }
+        renderGame();
+        animFrameId = requestAnimationFrame(gameLoop);
+    }
+
+    /* =========================================================================
+       8. GARAJ INTERFEYSI VA KARTOCHKALARNI CHIZISH
+       ========================================================================= */
+    function showToast(msg) {
+        $('#toast-msg').text(msg).stop(true, true).fadeIn(150).delay(1800).fadeOut(300);
+    }
+
+    function renderGarageUI() {
+        $('#garage-coins').text(saveData.coins);
+
+        const selCar = VEHICLES.find(v => v.id === saveData.selectedVehicle) || VEHICLES[0];
+        const selStage = STAGES.find(s => s.id === saveData.selectedStage) || STAGES[0];
+        $('#footer-car-name').text(selCar.name);
+        $('#footer-stage-name').text(selStage.name);
+
+        // 1. Mashinalar kartochkalari
+        const $vGrid = $('#vehicles-grid').empty();
+        VEHICLES.forEach(v => {
+            const isUnlocked = saveData.unlockedVehicles.includes(v.id);
+            const isSelected = saveData.selectedVehicle === v.id;
+
+            const $card = $(`
+                <div class="select-card ${isSelected ? 'selected' : ''} ${!isUnlocked ? 'locked' : ''}">
+                    <canvas class="card-preview-canvas" width="180" height="85"></canvas>
+                    <div class="card-title">${v.name}</div>
+                    <div class="card-desc">${v.desc}</div>
+                    <div class="card-badge ${isSelected ? 'badge-selected' : (isUnlocked ? 'badge-unlocked' : 'badge-buy')}">
+                        ${isSelected ? '<i class="fas fa-check"></i> TANLANGAN' : (isUnlocked ? 'TANLASH' : '<i class="fas fa-coins"></i> ' + v.price)}
+                    </div>
+                </div>
+            `);
+
+            // Mini preview chizish
+            const pCanvas = $card.find('canvas')[0];
+            const pCtx = pCanvas.getContext('2d');
+            drawVehicleEntity(pCtx, v, 90, 52, 0, 0, 0, 0, { x: 0, y: 0 });
+
+            $card.on('click', function () {
+                if (isUnlocked) {
+                    saveData.selectedVehicle = v.id;
+                    persistSaveData();
+                    renderGarageUI();
+                } else {
+                    if (saveData.coins >= v.price) {
+                        saveData.coins -= v.price;
+                        saveData.unlockedVehicles.push(v.id);
+                        saveData.selectedVehicle = v.id;
+                        persistSaveData();
+                        SoundFX.playFlip();
+                        showToast(v.name + " sotib olindi!");
+                        renderGarageUI();
+                    } else {
+                        showToast("Tangalar yetarli emas! (" + v.price + " kerak)");
+                    }
+                }
+            });
+
+            $vGrid.append($card);
+        });
+
+        // 2. Yo'llar kartochkalari
+        const $sGrid = $('#stages-grid').empty();
+        STAGES.forEach(s => {
+            const isUnlocked = saveData.unlockedStages.includes(s.id);
+            const isSelected = saveData.selectedStage === s.id;
+            const best = saveData.bestDistances[s.id] || 0;
+
+            const $card = $(`
+                <div class="select-card ${isSelected ? 'selected' : ''} ${!isUnlocked ? 'locked' : ''}">
+                    <canvas class="card-preview-canvas" width="180" height="85"></canvas>
+                    <div class="card-title">${s.name}</div>
+                    <div class="card-desc">${s.desc}<br><strong style="color:#ffd700;">Rekord: ${best} m</strong></div>
+                    <div class="card-badge ${isSelected ? 'badge-selected' : (isUnlocked ? 'badge-unlocked' : 'badge-buy')}">
+                        ${isSelected ? '<i class="fas fa-check"></i> TANLANGAN' : (isUnlocked ? 'TANLASH' : '<i class="fas fa-coins"></i> ' + s.price)}
+                    </div>
+                </div>
+            `);
+
+            // Yo'l ko'rinishi preview
+            const pCanvas = $card.find('canvas')[0];
+            const pCtx = pCanvas.getContext('2d');
+            const grad = pCtx.createLinearGradient(0, 0, 0, 85);
+            grad.addColorStop(0, s.skyTop);
+            grad.addColorStop(1, s.skyBottom);
+            pCtx.fillStyle = grad;
+            pCtx.fillRect(0, 0, 180, 85);
+
+            pCtx.fillStyle = s.groundBody;
+            pCtx.beginPath();
+            pCtx.moveTo(0, 85);
+            for (let x = 0; x <= 180; x += 15) {
+                pCtx.lineTo(x, 55 + Math.sin(x * 0.04) * 14);
+            }
+            pCtx.lineTo(180, 85);
+            pCtx.fill();
+
+            pCtx.strokeStyle = s.groundTop;
+            pCtx.lineWidth = 6;
+            pCtx.beginPath();
+            for (let x = 0; x <= 180; x += 15) {
+                const y = 55 + Math.sin(x * 0.04) * 14;
+                if (x === 0) pCtx.moveTo(x, y);
+                else pCtx.lineTo(x, y);
+            }
+            pCtx.stroke();
+
+            $card.on('click', function () {
+                if (isUnlocked) {
+                    saveData.selectedStage = s.id;
+                    persistSaveData();
+                    renderGarageUI();
+                } else {
+                    if (saveData.coins >= s.price) {
+                        saveData.coins -= s.price;
+                        saveData.unlockedStages.push(s.id);
+                        saveData.selectedStage = s.id;
+                        persistSaveData();
+                        SoundFX.playFlip();
+                        showToast(s.name + " ochildi!");
+                        renderGarageUI();
+                    } else {
+                        showToast("Tangalar yetarli emas! (" + s.price + " kerak)");
+                    }
+                }
+            });
+
+            $sGrid.append($card);
+        });
+
+        // 3. Kuchaytirish (Upgrades) bo'limi
+        $('#upgrade-car-name').text(selCar.name);
+        const upgCanvas = document.getElementById('upgrade-car-preview');
+        const upgCtx = upgCanvas.getContext('2d');
+        upgCtx.clearRect(0, 0, upgCanvas.width, upgCanvas.height);
+        drawVehicleEntity(upgCtx, selCar, 70, 48, 0, 0, 0, 0, { x: 0, y: 0 });
+
+        const $uGrid = $('#upgrades-grid').empty();
+        const carUpgrades = saveData.upgrades[selCar.id];
+
+        UPGRADE_TYPES.forEach(u => {
+            const lvl = carUpgrades[u.id] || 1;
+            const isMax = lvl >= MAX_UPGRADE_LEVEL;
+            const cost = Math.round(u.baseCost * Math.pow(1.38, lvl - 1));
+
+            let segmentsHtml = '';
+            for (let i = 1; i <= MAX_UPGRADE_LEVEL; i++) {
+                segmentsHtml += `<div class="level-segment ${i <= lvl ? 'filled' : ''}"></div>`;
+            }
+
+            const $uCard = $(`
+                <div class="upgrade-card">
+                    <div class="upgrade-icon"><i class="fas ${u.icon}"></i></div>
+                    <div class="upgrade-title">${u.name}</div>
+                    <div class="upgrade-level-text">DARAJA: ${lvl} / ${MAX_UPGRADE_LEVEL}</div>
+                    <p style="font-size: 12px; color: #94a3b8; min-height: 30px;">${u.desc}</p>
+                    <div class="level-bars">${segmentsHtml}</div>
+                    <button class="upgrade-buy-btn" ${isMax ? 'disabled' : ''}>
+                        ${isMax ? 'MAKSIMAL DARAJA' : '<i class="fas fa-coins"></i> ' + cost}
+                    </button>
+                </div>
+            `);
+
+            $uCard.find('.upgrade-buy-btn').on('click', function () {
+                if (isMax) return;
+                if (saveData.coins >= cost) {
+                    saveData.coins -= cost;
+                    carUpgrades[u.id] = lvl + 1;
+                    persistSaveData();
+                    SoundFX.playCoin();
+                    showToast(u.name + " " + (lvl + 1) + "-darajaga ko'tarildi!");
+                    renderGarageUI();
+                } else {
+                    showToast("Tangalar yetarli emas!");
+                }
+            });
+
+            $uGrid.append($uCard);
+        });
+    }
+
+    /* =========================================================================
+       9. HODISALAR (EVENTS - KLAVIATURA, SENSORLI PEDALLAR, TUGMALAR)
+       ========================================================================= */
+    // Tab almashtirish
+    $('.tab-btn').on('click', function () {
+        $('.tab-btn').removeClass('active');
+        $(this).addClass('active');
+        const target = $(this).data('tab');
+        $('.tab-panel').removeClass('active');
+        $('#' + target).addClass('active');
+        renderGarageUI();
+    });
+
+    // O'yinni boshlash
+    $('#btn-start-race, #btn-go-restart, #btn-pause-restart').on('click', function () {
+        startNewRace();
+    });
+
+    // Garajga qaytish
+    $('#btn-go-garage, #btn-pause-garage').on('click', function () {
+        gameState = 'GARAGE';
+        SoundFX.stopEngine();
+        $('#gameover-modal').hide();
+        $('#pause-modal').hide();
+        $('#hud-layer').hide();
+        renderGarageUI();
+        $('#garage-screen').fadeIn(200);
+    });
+
+    // Pauza va Davom ettirish
+    $('#btn-pause').on('click', function () {
+        if (gameState === 'PLAYING') {
+            gameState = 'PAUSED';
+            SoundFX.stopEngine();
+            $('#pause-modal').css('display', 'flex');
+        }
+    });
+
+    $('#btn-resume').on('click', function () {
+        if (gameState === 'PAUSED') {
+            $('#pause-modal').hide();
+            gameState = 'PLAYING';
+            SoundFX.startEngine();
+        }
+    });
+
+    // Ovozni o'chirish / yoqish
+    function updateMuteIcons() {
+        const iconClass = saveData.muted ? 'fa-volume-mute' : 'fa-volume-up';
+        $('#btn-mute-hud i, #btn-mute-garage i').attr('class', 'fas ' + iconClass);
+    }
+    updateMuteIcons();
+
+    $('#btn-mute-hud, #btn-mute-garage').on('click', function () {
+        saveData.muted = !saveData.muted;
+        persistSaveData();
+        updateMuteIcons();
+        if (saveData.muted) {
+            SoundFX.stopEngine();
+        } else if (gameState === 'PLAYING') {
+            SoundFX.startEngine();
+        }
+    });
+
+    // Klaviatura boshqaruvi (Strelkalar yoki A / D)
+    $(window).on('keydown', function (e) {
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+            controls.gas = true;
+            $('#btn-gas').addClass('active');
+        }
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+            controls.brake = true;
+            $('#btn-brake').addClass('active');
+        }
+    });
+
+    $(window).on('keyup', function (e) {
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+            controls.gas = false;
+            $('#btn-gas').removeClass('active');
+        }
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+            controls.brake = false;
+            $('#btn-brake').removeClass('active');
+        }
+    });
+
+    // Sensorli ekran va sichqoncha pedallari (Multi-touch qo'llab-quvvatlanadi)
+    function bindPedal(selector, key) {
+        const el = document.querySelector(selector);
+        const activate = (e) => {
+            e.preventDefault();
+            controls[key] = true;
+            $(el).addClass('active');
+        };
+        const deactivate = (e) => {
+            e.preventDefault();
+            controls[key] = false;
+            $(el).removeClass('active');
+        };
+
+        el.addEventListener('touchstart', activate, { passive: false });
+        el.addEventListener('touchend', deactivate, { passive: false });
+        el.addEventListener('touchcancel', deactivate, { passive: false });
+        el.addEventListener('mousedown', activate);
+        el.addEventListener('mouseup', deactivate);
+        el.addEventListener('mouseleave', deactivate);
+    }
+
+    bindPedal('#btn-gas', 'gas');
+    bindPedal('#btn-brake', 'brake');
+
+    // Dastlabki ishga tushirish
+    renderGarageUI();
+    gameLoop();
+});
+</script>
+</body>
+</html>
